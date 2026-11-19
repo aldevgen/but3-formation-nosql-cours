@@ -1,4 +1,7 @@
-\begin{frame}[standout]
+\subsection{Bases de données orientées graphe}
+
+\begin{frame}
+    <handout:0>[standout]
 
     Bases de données orientées graphe
 
@@ -43,17 +46,18 @@
 
 \begin{frame}{Bases de données graphe}
     \begin{figure}[htb]
-        \centering
-        \begin{tikzpicture}
-            \node[minimum width=3cm, minimum height=2cm] at (0, 0)
-                {\includesvg[height=1cm]{img/db/neo4j.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, 0)
-                {\includesvg[height=0.8cm]{img/db/arangodb.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -3)
-                {\includegraphics[height=1.3cm]{img/db/aws-neptune.png}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -3)
-                {\includesvg[height=1.3cm]{img/db/orientdb.svg}};
-        \end{tikzpicture}
+        \resizebox{0.8\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[minimum width=3cm, minimum height=2cm] at (0, 0)
+                    {\includesvg[height=1cm]{img/db/neo4j.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, 0)
+                    {\includesvg[height=0.8cm]{img/db/arangodb.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (0, -3)
+                    {\includegraphics[height=1.3cm]{img/db/aws-neptune.png}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, -3)
+                    {\includesvg[height=1.3cm]{img/db/orientdb.svg}};
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -113,10 +117,11 @@
     \prosbox{
         \textbf{Avantages}
         \begin{itemize}
-            \item Excellente performance pour les requêtes impliquant des
-                  relations complexes.
-            \item Flexibilité pour modéliser des structures de données
-                  dynamiques.
+            \item Parcours de relations rapide, même sur plusieurs niveaux, sans
+                  jointures coûteuses.
+            \item Modèle proche du domaine (nœuds, relations, propriétés),
+                  facile à faire évoluer.
+            \item Langages de requête dédiés aux chemins et aux motifs.
         \end{itemize}
     }
     \vfill
@@ -124,9 +129,10 @@
     \consbox{
         \textbf{Inconvénients}
         \begin{itemize}
-            \item Moins efficace pour les opérations non liées aux relations.
-            \item Complexité accrue pour les utilisateurs non familiers avec la
-                  modélisation en graphe.
+            \item Scalabilité horizontale difficile : partitionner un graphe
+                  coupe des relations.
+            \item Peu adapté aux agrégations massives ou aux données sans
+                  relations significatives.
         \end{itemize}
     }
     \vfill

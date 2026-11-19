@@ -1,3 +1,5 @@
+\subsection{Choisir une famille}
+
 %\begin{frame}{Retour sur le théorème CAP}
 %
 %    Faire graphe et placer les différents systèmes (RDBMS, NoSQL, etc.)
@@ -14,8 +16,17 @@
 
 \begin{frame}{Retour sur le théorème CAP}
 
+    % \only ne réserve pas de place : une seule ligne de question à la fois
+    \only<1| handout:0>{Où placer les SGBD relationnels dans le diagramme CAP ?}%
+    \only<2| handout:0>{Où placer Redis dans le diagramme CAP ?}%
+    \only<3| handout:0>{Où placer MongoDB dans le diagramme CAP ?}%
+    \only<4| handout:0>{Où placer Cassandra dans le diagramme CAP ?}%
+    \only<5| handout:0>{Où placer Neo4j dans le diagramme CAP ?}%
+    \only<6| handout:0>{\phantom{Où placer}}
+
     \begin{figure}[htb]
-        \resizebox{!}{0.85\textheight}{
+        \centering
+        \resizebox{!}{0.78\textheight}{
             \begin{tikzpicture}
                 % Circle 1: Consistency
                 \draw[very thick, color=color-consistency,

@@ -1,4 +1,5 @@
-\begin{frame}[standout]
+\begin{frame}
+    <handout:0>[standout]
 
     Focus sur Redis
 
@@ -10,24 +11,98 @@
 
 \end{frame}
 
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Redis : expiration, éviction et persistance}
+%     \begin{itemize}
+%         \item Structures courantes : chaînes, listes, ensembles, ensembles triés
+%               et hachages ; Redis Cluster distribue les clés en slots de
+%               hachage.
+%         \item Les clés peuvent recevoir un \textbf{TTL} pour expirer
+%               automatiquement.
+%         \item L'\textbf{éviction} libère de la mémoire lorsqu'une limite est
+%               atteinte ; elle dépend d'une politique configurée. Expiration et
+%               éviction sont distinctes.
+%         \item \textbf{RDB} enregistre des instantanés périodiques : sauvegarde
+%               compacte, mais les écritures récentes peuvent être perdues.
+%         \item \textbf{AOF} journalise les opérations : reprise plus fidèle selon
+%               la configuration, au prix d'un journal plus volumineux et d'une
+%               relecture.
+%     \end{itemize}
+%
+%     \note{
+%         Redis fonctionne principalement en mémoire et propose plusieurs
+%         structures (chaînes, listes, ensembles, ensembles triés et hachages).
+%         Les clés sont distribuées entre les nœuds de Redis Cluster par slots de
+%         hachage. Les garanties de reprise dépendent des réglages de persistance
+%         et de réplication : un cache et un état métier critique n'ont pas les
+%         mêmes exigences.
+%     }
+% \end{frame}
+
 \begin{frame}{Redis : expiration, éviction et persistance}
+    \small
     \begin{itemize}
-        \item Structures courantes : chaînes, listes, ensembles, ensembles triés
-              et hachages ; Redis Cluster distribue les clés en slots de
-              hachage.
-        \item Les clés peuvent recevoir un \textbf{TTL} pour expirer
-              automatiquement.
-        \item L'\textbf{éviction} libère de la mémoire lorsqu'une limite est
-              atteinte ; elle dépend d'une politique configurée. Expiration et
-              éviction sont distinctes.
-        \item \textbf{RDB} enregistre des instantanés périodiques : sauvegarde
-              compacte, mais les écritures récentes peuvent être perdues.
-        \item \textbf{AOF} journalise les opérations : reprise plus fidèle selon
-              la configuration, au prix d'un journal plus volumineux et d'une
-              relecture.
+        \item Un \textbf{TTL} fait expirer une clé automatiquement ;
+              l'\textbf{éviction} libère de la mémoire quand la limite est
+              atteinte, selon une politique configurée.
+        \item Redis travaille en mémoire : deux modes de persistance sur disque.
     \end{itemize}
 
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    w/.style={circle, fill=gray, inner sep=1.2pt},
+                    snap/.style={seqbox, minimum width=1.6cm, minimum
+                        height=0.5cm, font=\scriptsize, fill=customblue!20,
+                        draw=customblue},
+                    lab/.style={font=\scriptsize, align=left, anchor=west},
+                ]
+                % RDB: periodic snapshots
+                \node[font=\small\bfseries, anchor=east] at (-0.2,0) {RDB};
+                \draw[gray, ->] (0,0) -- (9,0);
+                \foreach \x in {0.5,1.1,...,8.3} {\node[w] at (\x,0) {};}
+                    \node[snap] at (3.2,0.55) {instantané};
+                \node[snap] at (6.2,0.55) {instantané};
+                \draw[customblue, thick] (3.2,0.3) -- (3.2,0);
+                \draw[customblue, thick] (6.2,0.3) -- (6.2,0);
+
+                % AOF: every operation is logged
+                \onslide<2->{
+                    \node[font=\small\bfseries, anchor=east] at (-0.2,-1.6) {AOF};
+                    \draw[gray, ->] (0,-1.6) -- (9,-1.6);
+                    \foreach \x in {0.5,1.1,...,8.3} {
+                        \node[w] at (\x,-1.6) {};
+                        \fill[customgreen!60] (\x-0.18,-1.25) rectangle
+                        (\x+0.18,-1.05);
+                    }
+                    \node[font=\scriptsize, text=customgreen, anchor=west] at
+                    (0.3,-0.85) {chaque opération est ajoutée au journal};
+                }
+
+                % Crash
+                \onslide<3->{
+                    \fill[customred!20] (6.2,-0.15) rectangle (8.7,0.15);
+                    \node[font=\scriptsize, text=customred] at (7.45,-0.4)
+                    {écritures perdues};
+                    \draw[customred, very thick, decorate, decoration={zigzag,
+                        amplitude=2pt, segment length=6pt}] (8.7,1) -- (8.7,-1.9);
+                    \node[font=\scriptsize, text=customred, anchor=south] at
+                    (8.7,1) {panne};
+                    \node[font=\scriptsize, text=customgreen, anchor=north] at
+                    (4.4,-1.8) {tout est rejoué au redémarrage, mais le journal est
+                        plus volumineux};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
     \note{
+        RDB enregistre des instantanés périodiques : sauvegarde compacte, mais
+        les écritures récentes peuvent être perdues. AOF journalise les
+        opérations : reprise plus fidèle selon la configuration, au prix d'un
+        journal plus volumineux et d'une relecture. Expiration et éviction sont
+        distinctes.
+
         Redis fonctionne principalement en mémoire et propose plusieurs
         structures (chaînes, listes, ensembles, ensembles triés et hachages).
         Les clés sont distribuées entre les nœuds de Redis Cluster par slots de
@@ -37,15 +112,93 @@
     }
 \end{frame}
 
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Redis : une architecture master-slave}
+%     \begin{itemize}
+%         \item Le \textbf{master} reçoit les écritures et les propage à ses
+%               \textbf{réplicas} (slaves), de manière asynchrone par défaut ;
+%               ceux-ci peuvent servir des lectures.
+%         \item \textbf{Redis Sentinel} surveille les instances et promeut un
+%               réplica en cas de panne du master.
+%         \item \textbf{Redis Cluster} répartit les slots de hachage entre
+%               plusieurs masters, chacun ayant ses propres réplicas.
+%     \end{itemize}
+%
+%     \note{
+%         Dans Redis Cluster, les nœuds échangent leur état par gossip, mais ce
+%         n'est pas une architecture peer-to-peer comme celle de Cassandra : pour
+%         un slot donné, seul le master accepte les écritures. La réplication
+%         étant asynchrone, une écriture acquittée peut être perdue si le master
+%         tombe avant de l'avoir transmise.
+%     }
+% \end{frame}
+
 \begin{frame}{Redis : une architecture master-slave}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{.45\textwidth}
+            \centering
+            \textbf{Redis Sentinel}\\[0.2cm]
+            \begin{figure}[htb]
+                \resizebox{\textwidth}{!}{
+                    \begin{tikzpicture}[srv/.style={seqbox, minimum width=1.5cm,
+                            font=\scriptsize},]
+                        \node[srv, fill=lipstick!20, draw=lipstick]
+                            (m) at (1.2,0) {Master};
+                        \node[srv] (r1) at (0,-1.6) {Réplica};
+                        \node[srv] (r2) at (2.4,-1.6) {Réplica};
+                        \draw[seqmsg, lipstick] (m) -- (r1);
+                        \draw[seqmsg, lipstick] (m) -- node[right,
+                            font=\scriptsize] {async} (r2);
+                        \node[srv, fill=customblue!15, draw=customblue]
+                            (s) at (1.2,1.4) {Sentinel};
+                        \draw[customblue, dashed] (s) -- node[right,
+                            font=\scriptsize] {surveille} (m);
+
+                        \onslide<2->{
+                            \draw[customred, line width=2.5pt] (0.5,0.3) -- (1.9,-0.3)
+                            (0.5,-0.3) -- (1.9,0.3);
+                            \node[srv, fill=customgreen!20, draw=customgreen] at (r1)
+                            {Master};
+                            \draw[seqmsg, customblue] (s.west) -| node[pos=0.75,
+                            left, font=\scriptsize] {promeut} (r1.north);
+                        }
+                    \end{tikzpicture}
+                }
+            \end{figure}
+        \end{column}
+        \begin{column}{.53\textwidth}
+            \centering
+            \onslide<3->{
+                \textbf{Redis Cluster}\\[0.2cm]
+                \begin{figure}[htb]
+                    \resizebox{\textwidth}{!}{
+                        \begin{tikzpicture}[
+                                srv/.style={seqbox, minimum width=1.6cm,
+                                    font=\scriptsize},
+                            ]
+                            \foreach \x/\slots in {0/0 -- 5460, 1.9/5461 -- 10922,
+                                3.8/10923 -- 16383} {
+                                \node[srv, fill=lipstick!20, draw=lipstick] (m) at
+                                (\x,0) {Master};
+                                \node[font=\scriptsize, anchor=south,
+                                    align=center] at (\x,0.35) {slots\\\slots};
+                                \node[srv] (r) at (\x,-1.6) {Réplica};
+                                \draw[seqmsg, lipstick] (m) -- (r);
+                            }
+                        \end{tikzpicture}
+                    }
+                \end{figure}
+            }
+        \end{column}
+    \end{columns}
+
+    \small
     \begin{itemize}
-        \item Le \textbf{master} reçoit les écritures et les propage à ses
-              \textbf{réplicas} (slaves), de manière asynchrone par défaut ;
-              ceux-ci peuvent servir des lectures.
-        \item \textbf{Redis Sentinel} surveille les instances et promeut un
-              réplica en cas de panne du master.
-        \item \textbf{Redis Cluster} répartit les slots de hachage entre
-              plusieurs masters, chacun ayant ses propres réplicas.
+        \item Le master reçoit les écritures et les propage à ses réplicas, de
+              manière \textbf{asynchrone} ; ceux-ci peuvent servir des lectures.
+        \item<2-> Sentinel promeut un réplica si le master tombe en panne.
+        \item<3-> Redis Cluster répartit les 16\,384 slots de hachage entre
+              plusieurs masters.
     \end{itemize}
 
     \note{

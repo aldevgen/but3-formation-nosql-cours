@@ -1,4 +1,7 @@
-\begin{frame}[standout]
+\subsection{Bases de données orientées colonne}
+
+\begin{frame}
+    <handout:0>[standout]
 
     Bases de données orientées colonne
 
@@ -43,21 +46,22 @@
 
 \begin{frame}{Bases de données orientées colonne}
     \begin{figure}[htb]
-        \centering
-        \begin{tikzpicture}
-            \node[minimum width=3cm, minimum height=2cm] at (0, 0)
-                {\includesvg[height=1.1cm]{img/db/cassandra.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, 0)
-                {\includesvg[height=0.9cm]{img/db/hbase.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -2)
-                {\includesvg[height=0.7cm]{img/db/druid.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -2)
-                {\includegraphics[height=1.5cm]{img/db/scylla-db.png}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -4)
-                {\includegraphics[height=1cm]{img/db/gcp-bigtable.png}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -4)
-                {\includegraphics[height=1cm]{img/db/hypertable.png}};
-        \end{tikzpicture}
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[minimum width=3cm, minimum height=2cm] at (0, 0)
+                    {\includesvg[height=1.1cm]{img/db/cassandra.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, 0)
+                    {\includesvg[height=0.9cm]{img/db/hbase.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (8, 0)
+                    {\includesvg[height=0.7cm]{img/db/druid.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (0, -2.5)
+                    {\includegraphics[height=1.5cm]{img/db/scylla-db.png}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, -2.5)
+                    {\includegraphics[height=1cm]{img/db/gcp-bigtable.png}};
+                \node[minimum width=3cm, minimum height=2cm] at (8, -2.5)
+                    {\includegraphics[height=1cm]{img/db/hypertable.png}};
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -117,11 +121,12 @@
     \prosbox{
         \textbf{Avantages}
         \begin{itemize}
-            \item Très performant pour les requêtes en lecture sur des colonnes
-                  spécifiques.
-            \item Scalabilité horizontale adaptée pour le traitement de données
-                  massives.
-            \item Idéal pour des applications analytiques ou des systèmes OLAP.
+            \item Scalabilité horizontale adaptée aux très grands volumes de
+                  données.
+            \item Lecture efficace de quelques colonnes sur de gros volumes
+                  (séries temporelles, analytique).
+            \item Schéma souple : le nombre de colonnes peut varier d'une ligne
+                  à l'autre.
         \end{itemize}
     }
     \vfill
@@ -129,9 +134,11 @@
     \consbox{
         \textbf{Inconvénients}
         \begin{itemize}
-            \item Moins efficace pour des écritures fréquentes ou des
-                  transactions complexes.
-            \item Complexité accrue pour gérer les relations entre colonnes.
+            \item Modélisation guidée par les requêtes : données souvent
+                  dupliquées.
+            \item Accès efficace surtout par la clé de ligne : pas de jointures,
+                  requêtes ad hoc limitées.
+            \item Transactions limitées, souvent à une seule ligne.
         \end{itemize}
     }
     \vfill
@@ -140,7 +147,7 @@
         Le principal avantage est la combinaison distribution, débit et
         tolérance aux pannes. En revanche, on perd la souplesse d'une base
         relationnelle pour les transactions complexes et les requêtes imprévues.
-        Dans Cassandra, on accepte souvent de dupliquer les données dans
-        plusieurs tables pour servir efficacement plusieurs requêtes.
+        On accepte souvent de dupliquer les données dans plusieurs tables pour
+        servir efficacement plusieurs requêtes.
     }
 \end{frame}

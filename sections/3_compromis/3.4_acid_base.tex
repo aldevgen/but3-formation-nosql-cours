@@ -1,0 +1,677 @@
+\subsection{Transactions : ACID et BASE}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Propriétés ACID}
+%
+%     \note{
+%         Les propriétés \textbf{ACID} décrivent les garanties apportées par une
+%         transaction : les opérations sont fiables, cohérentes et durables.
+%     }
+%
+%     \begin{columns}[onlytextwidth]% align columns
+%         \begin{column}{.52\textwidth}
+%             \begin{itemize}
+%                 \item \textbf{A}tomicité
+%                 \item \textbf{C}ohérence
+%                 \item \textbf{I}solation
+%                 \item \textbf{D}urabilité
+%             \end{itemize}
+%         \end{column}%
+%         \hfill%
+%         \begin{column}{.4\textwidth}
+%             \begin{figure}[htb]
+%                 \centering
+%                 \resizebox{0.8\textwidth}{!}{
+%                     \begin{tikzpicture}
+%
+%                         \node[inner sep=0pt] (acid) at (0,0)
+%                             {\includegraphics[width=.2\textwidth]{img/icon/acid.png}};
+%                     \end{tikzpicture}
+%                 }
+%             \end{figure}
+%         \end{column}%
+%     \end{columns}
+%
+%     \note{
+%         \begin{itemize}
+%             \item \textbf{Atomicité} : toutes les opérations d'une transaction
+%                   sont exécutées ou aucune
+%             \item \textbf{Cohérence} : la base de données passe d'un état valide
+%                   à un autre état valide
+%             \item \textbf{Isolation} : les transactions s'exécutent
+%                   indépendamment les unes des autres
+%             \item \textbf{Durabilité} : les modifications validées sont
+%                   persistantes
+%         \end{itemize}
+%
+%         \textbf{\underline{Exemple}} : un virement bancaire implique un débit
+%         sur un compte et un crédit sur un autre compte.
+%
+%         L'atomicité évite qu'une seule des deux opérations soit validée.
+%
+%         La cohérence signifie que les contraintes de la base restent respectées,
+%         par exemple un solde qui ne peut pas devenir négatif.
+%
+%         L'isolation empêche une transaction de lire un état intermédiaire
+%         produit par une autre transaction.
+%
+%         Enfin, la durabilité garantit qu'une opération validée ne disparaît pas
+%         après un redémarrage ou une panne.
+%     }
+% \end{frame}
+
+\begin{frame}{Propriétés ACID}
+    \small Exemple : un \textbf{virement} de 100\,€ du compte A vers le compte
+    B.
+
+    \begin{center}
+        \begin{figure}[htb]
+            \resizebox{\textwidth}{!}{
+                \begin{tikzpicture}[
+                        card/.style={draw=lipstick, fill=lipstick!5, rounded
+                            corners, minimum width=2.7cm, minimum height=5.2cm},
+                        letter/.style={font=\Huge\bfseries, text=lipstick},
+                        term/.style={font=\scriptsize\itshape},
+                        caption/.style={font=\scriptsize, text width=2.45cm,
+                            align=center},
+                        op/.style={seqbox, minimum width=1.9cm, minimum
+                            height=0.42cm, font=\scriptsize},
+                        ok/.style={font=\scriptsize, text=customgreen},
+                        ko/.style={font=\scriptsize, text=customred},
+                    ]
+                    % Same size on every overlay, so the figure does not move
+                    \useasboundingbox (-1.4,-2.7) rectangle (9.95,2.7);
+
+                    % Atomicity: both operations or none
+                    \node[card] at (0,0) {};
+                    \node[letter] at (0,1.9) {A};
+                    \node[term] at (0,1.25) {Atomicité};
+                    \node[op] at (0,0.55) {A : $-100$\,€};
+                    \node[op] at (0,0) {B : $+100$\,€};
+                    \draw[gray, dashed, rounded corners]
+                        (-1.1,0.85) rectangle (1.1,-0.3);
+                    \node[font=\scriptsize\bfseries] at (0,-0.55)
+                        {tout ou rien};
+                    \node[caption] at (0,-1.65)
+                        {Jamais un débit sans le crédit correspondant.};
+
+                    % Consistency: from a valid state to a valid state
+                    \onslide<2->{
+                        \node[card] at (2.85,0) {};
+                        \node[letter] at (2.85,1.9) {C};
+                        \node[term] at (2.85,1.25) {Cohérence};
+                        \node[font=\scriptsize] at (2.85,0.75) {règle : solde $\geq 0$};
+                        \node[op, minimum width=0.8cm] at (2.3,0.2) {150\,€};
+                        \draw[seqmsg, gray] (2.75,0.2) -- (2.98,0.2);
+                        \node[op, minimum width=0.8cm, draw=customgreen,
+                            fill=customgreen!15] at (3.42,0.2) {50\,€};
+                        \node[ko] at (2.85,-0.35) {$-50$\,€ : refusé};
+                        \node[caption] at (2.85,-1.65) {D'un état valide à un autre
+                            état valide.};
+                    }
+
+                    % Isolation: no intermediate state is visible
+                    \onslide<3->{
+                        \node[card] at (5.7,0) {};
+                        \node[letter] at (5.7,1.9) {I};
+                        \node[term] at (5.7,1.25) {Isolation};
+                        \fill[lipstick!50] (5,0.65) rectangle (6.6,0.85);
+                        \node[font=\tiny, anchor=east] at (4.95,0.75) {T1};
+                        \fill[customblue!50] (5.35,0.15) rectangle (6.35,0.35);
+                        \node[font=\tiny, anchor=east] at (4.95,0.25) {T2};
+                        \draw[seqmsg, customblue] (5.85,0.15) -- (5.85,-0.15);
+                        \node[ko, align=center] at (5.7,-0.45) {ne voit pas l'état\\
+                            intermédiaire de T1};
+                        \node[caption] at (5.7,-1.65) {Les transactions simultanées
+                            ne se gênent pas.};
+                    }
+
+                    % Durability: a committed transfer survives a crash
+                    \onslide<4->{
+                        \node[card] at (8.55,0) {};
+                        \node[letter] at (8.55,1.9) {D};
+                        \node[term] at (8.55,1.25) {Durabilité};
+                        \node[ok] at (8.55,0.75) {virement validé};
+                        \draw[customred, very thick, decorate, decoration={zigzag,
+                            amplitude=1.5pt, segment length=5pt}] (7.6,0.45) --
+                        (9.5,0.45);
+                        \node[ko, fill=lipstick!5, inner sep=1pt] at (8.55,0.45)
+                        {panne};
+                        \node[database, database radius=0.25cm, database segment
+                            height=0.1cm] at (8.55,-0.05) {};
+                        \node[ok] at (8.55,-0.5) {toujours enregistré};
+                        \node[caption] at (8.55,-1.65) {Une opération validée ne
+                            disparaît pas.};
+                    }
+                \end{tikzpicture}
+            }
+        \end{figure}
+    \end{center}
+
+    \note{
+        Les propriétés \textbf{ACID} décrivent les garanties apportées par une
+        transaction : les opérations sont fiables, cohérentes et durables.
+
+        \begin{itemize}
+            \item \textbf{Atomicité} : toutes les opérations d'une transaction
+                  sont exécutées ou aucune
+            \item \textbf{Cohérence} : la base de données passe d'un état valide
+                  à un autre état valide
+            \item \textbf{Isolation} : les transactions s'exécutent
+                  indépendamment les unes des autres
+            \item \textbf{Durabilité} : les modifications validées sont
+                  persistantes
+        \end{itemize}
+
+        \textbf{\underline{Exemple}} : un virement bancaire implique un débit
+        sur un compte et un crédit sur un autre compte.
+
+        L'atomicité évite qu'une seule des deux opérations soit validée.
+
+        La cohérence signifie que les contraintes de la base restent respectées,
+        par exemple un solde qui ne peut pas devenir négatif.
+
+        L'isolation empêche une transaction de lire un état intermédiaire
+        produit par une autre transaction.
+
+        Enfin, la durabilité garantit qu'une opération validée ne disparaît pas
+        après un redémarrage ou une panne.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Isolation : quelles anomalies éviter ?}
+%     \begin{itemize}
+%         \item \textbf{Mise à jour perdue} : deux transactions lisent la même
+%               valeur, puis la seconde écriture écrase la première.
+%         \item \textbf{Lecture sale} : une transaction lit une valeur qui n'a pas
+%               encore été validée.
+%         \item \textbf{Lecture non répétable} : deux lectures d'une même donnée,
+%               dans une même transaction, renvoient des valeurs différentes.
+%     \end{itemize}
+%
+%     \begin{examplebox}{Exemple de mise à jour perdue}
+%         Deux client$\cdot$es lisent un stock de 10 unités et achètent
+%         chacun$\cdot$e un article. Chacun$\cdot$e écrit 9 : le stock final vaut
+%         9 au lieu de 8.
+%     \end{examplebox}
+% \end{frame}
+
+\begin{frame}{Isolation : quelles anomalies éviter ?}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \renewcommand{\seqdepth}{4}
+                \seqparticipant{0}{Client$\cdot$e 1}
+                \seqparticipant[fill=lipstick!20, draw=lipstick]{4.5}{Stock}
+                \seqparticipant{9}{Client$\cdot$e 2}
+                \seqmsg{0}{4.5}{0.7}{lire}
+                \seqmsg{9}{4.5}{0.7}{lire}
+                \seqmsg{4.5}{0}{1.2}{10}
+                \seqmsg{4.5}{9}{1.2}{10}
+                \seqnote{0}{1.75}{$10 - 1 = 9$}
+                \seqnote{9}{1.75}{$10 - 1 = 9$}
+                \onslide<2->{
+                    \seqmsg{0}{4.5}{2.35}{écrire 9}
+                    \seqmsg[customred]{9}{4.5}{2.85}{écrire 9}
+                    \seqnote[draw=customred, text=customred, font=\small]{4.5}{3.5}
+                    {stock = 9 au lieu de 8 !}
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item<2-> \textbf{Mise à jour perdue} : la seconde écriture écrase la
+              première.
+        \item<3-> \textbf{Lecture sale} : lire une valeur pas encore validée.
+        \item<3-> \textbf{Lecture non répétable} : deux lectures d'une même
+              donnée, dans une même transaction, renvoient des valeurs
+              différentes.
+    \end{itemize}
+
+    \note{
+        Mise à jour perdue : deux transactions lisent la même valeur, puis la
+        seconde écriture écrase la première. Ici, deux client$\cdot$es lisent un
+        stock de 10 unités et achètent chacun$\cdot$e un article. Chacun$\cdot$e
+        écrit 9 : le stock final vaut 9 au lieu de 8.
+    }
+\end{frame}
+
+\begin{frame}{Gérer les mises à jour simultanées}
+    \begin{itemize}
+        \item Les \textbf{verrous}, vus précédemment, sont sûrs, mais coûteux
+              entre plusieurs nœuds.
+        \item Le \textbf{contrôle optimiste} ne verrouille pas : chaque écriture
+              vérifie que la version lue n'a pas changé. Sinon, l'écriture est
+              refusée ou rejouée.
+        \item Une \textbf{opération atomique} applique directement la
+              modification, par exemple un incrément.
+        \item Le \textbf{versionnage} et la synchronisation entre répliques font
+              converger les copies : c'est le mécanisme courant des bases NoSQL.
+    \end{itemize}
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Durabilité : le journal des écritures}
+%     \begin{itemize}
+%         \item Le système écrit d'abord les modifications dans un
+%               \textbf{journal} (\textit{write-ahead log}) sur un support
+%               persistant.
+%         \item Il ne confirme la validation qu'ensuite.
+%         \item Après une panne, il rejoue le journal pour restaurer les
+%               transactions validées.
+%     \end{itemize}
+%
+%     \note{
+%         Ce principe se retrouve sous d'autres noms dans les systèmes NoSQL : le
+%         commit log de Cassandra ou le journal de MongoDB.
+%     }
+% \end{frame}
+
+\begin{frame}{Durabilité : le journal des écritures}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \renewcommand{\seqdepth}{4.6}
+                \seqparticipant{0}{Client}
+                \seqparticipant[fill=lipstick!20, draw=lipstick]{4.5}{Base}
+                \seqparticipant{9}{Journal\\[-2pt]{\scriptsize (disque)}}
+                \seqmsg{0}{4.5}{0.8}{valider la transaction}
+                \seqmsg{4.5}{9}{1.35}{1. écrire la modification}
+                \seqmsg{9}{4.5}{1.85}{persistée}
+                \seqmsg[customgreen]{4.5}{0}{2.4}{2. validée}
+                \onslide<2->{
+                    \draw[customred, very thick, decorate,
+                        decoration={zigzag, amplitude=2pt, segment length=8pt}]
+                    (-1,-2.95) -- (10,-2.95);
+                    \node[fill=white, text=customred, font=\small] at (2.2,-2.95)
+                    {panne puis redémarrage};
+                    \seqmsg[customgreen]{9}{4.5}{3.55}{3. rejouer le journal}
+                    \seqnote{4.5}{4.15}{transactions validées restaurées}
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Le système écrit d'abord les modifications dans un \textbf{journal}
+        (\textit{write-ahead log}) sur un support persistant. Il ne confirme la
+        validation qu'ensuite. Après une panne, il rejoue le journal pour
+        restaurer les transactions validées.
+
+        Ce principe se retrouve sous d'autres noms dans les systèmes NoSQL : le
+        commit log de Cassandra ou le journal de MongoDB.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Propriétés BASE}
+%
+%     \begin{itemize}
+%         \item \textbf{B}asically \textbf{A}vailable
+%         \item \textbf{S}oft state
+%         \item \textbf{E}ventually consistent
+%     \end{itemize}
+%
+%     \note{
+%         Ce modèle est fréquent dans les architectures distribuées qui
+%         privilégient la disponibilité et la tolérance aux pannes.
+%
+%         \begin{itemize}
+%             \item \textbf{B}asically \textbf{A}vailable : le système continue de
+%                   répondre, même en cas de panne partielle (le système
+%                   privilégie une réponse et une disponibilité dégradée plutôt
+%                   qu'un arrêt complet)
+%             \item \textbf{S}oft state : l'état observé peut évoluer au cours du
+%                   temps, même sans nouvelle écriture (l'état peut changer
+%                   pendant la propagation des mises à jour entre les différents
+%                   nœuds)
+%             \item \textbf{E}ventually consistent : les répliques convergent vers
+%                   un même état après un certain délai (les copies peuvent être
+%                   temporairement différentes, mais qu'elles convergent si aucune
+%                   nouvelle modification n'intervient)
+%         \end{itemize}
+%     }
+%
+% \end{frame}
+
+\begin{frame}{Propriétés BASE}
+    \begin{center}
+        \begin{figure}[htb]
+            \resizebox{\textwidth}{!}{
+                \begin{tikzpicture}[
+                        card/.style={draw=lipstick, fill=lipstick!5, rounded
+                            corners, minimum width=3.5cm, minimum height=5.2cm},
+                        letter/.style={font=\Huge\bfseries, text=lipstick},
+                        term/.style={font=\scriptsize\itshape},
+                        caption/.style={font=\scriptsize, text width=3.1cm,
+                            align=center},
+                        n/.style={circle, draw=customgreen, fill=customgreen!25,
+                            thick, minimum size=0.5cm},
+                        rep/.style={seqbox, minimum width=0.8cm, minimum
+                            height=0.5cm, font=\scriptsize},
+                    ]
+                    % Same size on every overlay, so the figure does not move
+                    \useasboundingbox (-1.8,-2.65) rectangle (9.5,2.65);
+
+                    % Basically Available: still answers despite a failed node
+                    \node[card] at (0,0) {};
+                    \node[letter] at (0,1.9) {BA};
+                    \node[term] at (0,1.25) {Basically Available};
+                    \foreach \x in {-0.8,0,0.8} {\node[n] (b\x) at (\x,0.2) {};}
+                        \node[circle, draw=customred, fill=customred!15, thick,
+                            minimum size=0.5cm] at (0,0.2)
+                        {};
+                    \draw[customred, line width=2pt] (-0.2,0) -- (0.2,0.4)
+                        (-0.2,0.4) -- (0.2,0);
+                    \node[font=\scriptsize, text=customgreen] at (0,-0.4)
+                        {le service répond};
+                    \node[caption] at (0,-1.6)
+                        {Toujours une réponse, même en mode dégradé, plutôt
+                            qu'un arrêt complet.};
+
+                    % Soft state: replicas temporarily differ
+                    \onslide<2->{
+                        \node[card] at (3.85,0) {};
+                        \node[letter] at (3.85,1.9) {S};
+                        \node[term] at (3.85,1.25) {Soft state};
+                        \node[rep, draw=customgreen, fill=customgreen!15] at
+                        (3.1,0.2) {$v_2$};
+                        \node[rep, draw=customred, fill=customred!15] at
+                        (4.6,0.2) {$v_1$};
+                        \node[font=\small] at (3.85,0.2) {$\neq$};
+                        \node[font=\scriptsize] at (3.1,-0.25) {réplique 1};
+                        \node[font=\scriptsize] at (4.6,-0.25) {réplique 2};
+                        \node[caption] at (3.85,-1.6) {L'état observé peut changer sans
+                            nouvelle écriture, pendant la propagation.};
+                    }
+
+                    % Eventually consistent: replicas converge
+                    \onslide<3->{
+                        \node[card] at (7.7,0) {};
+                        \node[letter] at (7.7,1.9) {E};
+                        \node[term] at (7.7,1.25) {Eventually consistent};
+                        \node[rep, draw=customgreen, fill=customgreen!15] at
+                        (7.05,0.45) {$v_2$};
+                        \node[rep, draw=customred, fill=customred!15] at
+                        (7.05,-0.1) {$v_1$};
+                        \draw[seqmsg, gray] (7.5,0.17) -- (7.9,0.17);
+                        \node[rep, draw=customgreen, fill=customgreen!15] at
+                        (8.35,0.45) {$v_2$};
+                        \node[rep, draw=customgreen, fill=customgreen!15] at
+                        (8.35,-0.1) {$v_2$};
+                        \node[font=\scriptsize] at (7.7,-0.55) {avec le temps};
+                        \node[caption] at (7.7,-1.6) {Sans nouvelle écriture, les
+                            répliques finissent par converger.};
+                    }
+                \end{tikzpicture}
+            }
+        \end{figure}
+    \end{center}
+
+    \note{
+        Ce modèle est fréquent dans les architectures distribuées qui
+        privilégient la disponibilité et la tolérance aux pannes.
+
+        \begin{itemize}
+            \item \textbf{B}asically \textbf{A}vailable : le système continue de
+                  répondre, même en cas de panne partielle (le système
+                  privilégie une réponse et une disponibilité dégradée plutôt
+                  qu'un arrêt complet)
+            \item \textbf{S}oft state : l'état observé peut évoluer au cours du
+                  temps, même sans nouvelle écriture (l'état peut changer
+                  pendant la propagation des mises à jour entre les différents
+                  nœuds)
+            \item \textbf{E}ventually consistent : les répliques convergent vers
+                  un même état après un certain délai (les copies peuvent être
+                  temporairement différentes, mais qu'elles convergent si aucune
+                  nouvelle modification n'intervient)
+        \end{itemize}
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Cohérence à terme}
+%     \begin{definitionbox}
+%         La \textbf{cohérence à terme} (\textit{eventual consistency}) garantit
+%         que, si plus aucune écriture n'est effectuée sur une donnée, toutes les
+%         répliques finiront par renvoyer la même valeur.
+%     \end{definitionbox}
+%
+%     \begin{itemize}
+%         \item Pendant la propagation (\textbf{fenêtre d'incohérence}), deux
+%               lectures peuvent renvoyer des valeurs différentes : le système est
+%               dans un état transitoire (\textit{soft state}).
+%         \item Compromis : latence de propagation des mises à jour, contre
+%               disponibilité en cas de partition.
+%         \item Acceptable pour un compteur de « j'aime », mais pas pour un solde
+%               bancaire.
+%     \end{itemize}
+% \end{frame}
+
+\begin{frame}{Cohérence à terme}
+    \begin{definitionbox}
+        La \textbf{cohérence à terme} (\textit{eventual consistency}) garantit
+        que, si plus aucune écriture n'est effectuée sur une donnée, toutes les
+        répliques finiront par renvoyer la même valeur.
+    \end{definitionbox}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[val/.style={font=\scriptsize, fill=white, inner
+                    sep=1pt},]
+                % Inconsistency window
+                \onslide<2->{
+                        \fill[orange!15] (2,0.4) rectangle (6,-1.95);
+                        \node[font=\scriptsize, text=orange!80!black] at (4,0.6)
+                        {fenêtre d'incohérence};
+                    }
+                    \foreach \y/\r in
+                    {0/Réplique 1, -0.8/Réplique 2, -1.6/Réplique 3}
+                    {
+                        \node[anchor=east, font=\small] at (-0.1,\y) {\r};
+                        \draw[gray, thick, ->] (0,\y) -- (9,\y);
+                    }
+                    \node[font=\scriptsize, anchor=north] at (8.6,-1.7) {temps};
+
+                % The write reaches replica 1, then the others
+                \foreach \y/\t in {-0.0355/2, -0.8355/3.5, -1.6355/6}
+                    {
+                        \draw[customred, very thick] (0,\y) -- (\t,\y);
+                        \draw[customgreen, very thick] (\t,\y) -- (8.8,\y);
+                    }
+                    \node[val, text=customred] at (1,0.22) {$v_1$};
+                \node[val, text=customgreen] at (7.5,0.22) {$v_2$};
+                \node[seqnote, anchor=east] at (1.9,0.6) {écriture de $v_2$};
+                \draw[seqmsg, gray] (2,0) -- (3.5,-0.8);
+                \draw[seqmsg, gray] (2,0) -- (6,-1.6);
+
+                % A read during the window returns an old value
+                \onslide<3->{
+                    \draw[seqmsg, customblue] (4.6,-1.6) -- (4.6,-2.2);
+                    \node[font=\scriptsize, text=customblue, anchor=north] at
+                    (4.6,-2.2) {une lecture ici renvoie encore $v_1$};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Pendant la propagation (\textbf{fenêtre d'incohérence}), deux lectures
+        peuvent renvoyer des valeurs différentes : le système est dans un état
+        transitoire (\textit{soft state}). Compromis : latence de propagation
+        des mises à jour, contre disponibilité en cas de partition.
+
+        Acceptable pour un compteur de « j'aime », mais pas pour un solde
+        bancaire.
+    }
+\end{frame}
+
+\begin{frame}{ACID vs BASE}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    side/.style={font=\small, text width=4.2cm},
+                    big/.style={font=\LARGE\bfseries},
+                ]
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-0.3,-4) rectangle (10.8,1.6);
+
+                % A pH-like scale, from ACID to BASE
+                \shade[left color=customred!70, right color=customblue!70,
+                        rounded corners]
+                    (0,0) rectangle (10.5,0.45);
+                \foreach \x in {0.75,1.5,...,9.75}
+                { \draw[white, thick] (\x,0) -- (\x,0.15); }
+
+                % ACID
+                \node[big, text=customred, anchor=west] at (0,1.05) {ACID};
+                \node[side, anchor=north west] at (0,-0.25)
+                    {
+                        \begin{itemize}
+                            \item cohérence forte
+                            \item garanties strictes pour chaque transaction
+                            \item coordination : verrous, validation en deux
+                                  phases
+                        \end{itemize}};
+
+                % BASE
+                \onslide<2->{
+                    \node[big, text=customblue, anchor=east] at (10.5,1.05)
+                    {BASE};
+                    \node[side, anchor=north west] at (6.1,-0.25) {
+                        \begin{itemize}
+                            \item disponibilité d'abord
+                            \item cohérence à terme
+                            \item peu de coordination : passe mieux à l'échelle
+                        \end{itemize}};
+                }
+
+                % A tunable trade-off in between
+                \onslide<3->{
+                    \draw[lipstick, very thick, <->] (3.2,0.75) -- (7.3,0.75);
+                    \node[draw=lipstick, fill=white, rounded corners,
+                        font=\scriptsize, align=center] at (5.25,0.75) {curseur
+                        réglable};
+                    \node[font=\scriptsize, align=center, text=lipstick] at
+                    (5.25,-3.55) {Entre les deux : quorums, niveaux de cohérence,
+                        \textit{write concern}\ldots\\
+                        Le bon réglage dépend du coût métier d'une anomalie.};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        ACID et BASE correspondent à deux compromis différents.
+
+        \begin{itemize}
+            \item ACID privilégie une cohérence forte et des garanties strictes
+                  pour chaque transaction.
+            \item BASE privilégie la disponibilité et la capacité à continuer de
+                  répondre dans un système distribué, quitte à accepter un délai
+                  avant la convergence des répliques.
+        \end{itemize}
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Transactions distribuées et compromis}
+%     \begin{itemize}
+%         \item Une transaction qui touche plusieurs partitions nécessite des
+%               échanges réseau et de la coordination : elle coûte plus qu'une
+%               opération locale.
+%         \item La \textbf{validation en deux phases}, vue précédemment, garantit
+%               l'atomicité sur plusieurs nœuds, au prix de latence et de verrous.
+%         \item Une \textbf{saga} enchaîne des transactions locales et prévoit des
+%               actions de compensation en cas d'échec.
+%         \item Concevoir une opération pour toucher une seule partition simplifie
+%               souvent son exécution.
+%     \end{itemize}
+%
+%     \begin{examplebox}{Quel compromis métier ?}
+%         Un compteur de vues peut tolérer une divergence temporaire. Un paiement
+%         ou la vente de la dernière place nécessite une garantie plus forte ou
+%         une compensation explicite.
+%     \end{examplebox}
+%
+%     \note{
+%         ACID et BASE ne sont pas synonymes de relationnel et NoSQL : les
+%         systèmes et leurs configurations offrent des garanties différentes. Il
+%         faut relier le choix de cohérence au coût métier d'une anomalie.
+%     }
+% \end{frame}
+
+\begin{frame}{Transactions distribuées et compromis}
+    \small
+    Une transaction sur plusieurs partitions coûte cher : la \textbf{validation
+    en deux phases} l'assure au prix de latence et de verrous. Une \textbf{saga}
+    enchaîne des transactions locales, avec des \textbf{compensations} en cas
+    d'échec :
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    etape/.style={seqbox, minimum width=2.4cm,
+                        font=\scriptsize},
+                    undo/.style={etape, draw=customred, fill=customred!10},
+                ]
+                \node[etape] (t1) at (0,0) {Réserver le vol};
+                \node[etape] (t2) at (3.4,0) {Réserver l'hôtel};
+                \node[etape] (t3) at (6.8,0) {Payer};
+                \draw[seqmsg, customgreen] (t1) -- node[above, font=\scriptsize]
+                    {OK} (t2);
+                \draw[seqmsg, customgreen] (t2) -- node[above, font=\scriptsize]
+                    {OK} (t3);
+                \onslide<2->{
+                    \node[text=customred, font=\bfseries\large] at (8.4,0)
+                    {$\times$};
+                    \node[text=customred, font=\scriptsize, anchor=west] at (8.6,0)
+                    {échec};
+                    \node[undo] (c2) at (3.4,-1.3) {Annuler l'hôtel};
+                    \node[undo] (c1) at (0,-1.3) {Annuler le vol};
+                    \draw[seqmsg, customred, rounded corners] (t3.south) |- (c2);
+                    \draw[seqmsg, customred] (c2) -- (c1);
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \begin{examplebox}{Quel compromis métier ?}
+        Un compteur de vues peut tolérer une divergence temporaire. Un paiement
+        ou la vente de la dernière place nécessite une garantie plus forte ou
+        une compensation explicite.
+    \end{examplebox}
+
+    \note{
+        Concevoir une opération pour toucher une seule partition simplifie
+        souvent son exécution.
+
+        ACID et BASE ne sont pas synonymes de relationnel et NoSQL : les
+        systèmes et leurs configurations offrent des garanties différentes. Il
+        faut relier le choix de cohérence au coût métier d'une anomalie.
+    }
+\end{frame}
+
+\begin{frame}{ACID, BASE et CAP : des associations à nuancer}
+    \begin{itemize}
+        \item ACID est plutôt associé aux systèmes qui privilégient la cohérence
+              (CP, ou CA s'ils sont centralisés) ; BASE, aux systèmes AP.
+        \item « Relationnel = ACID » et « NoSQL = BASE » sont des
+              simplifications :
+              \begin{itemize}
+                  \item MongoDB propose des transactions multi-documents ACID.
+                  \item Neo4j est transactionnel et ACID.
+                  \item Cassandra ajuste son niveau de cohérence.
+                  \item Un SGBD relationnel répliqué de façon asynchrone offre
+                        une cohérence à terme sur ses répliques.
+              \end{itemize}
+        \item ACID coûte plus cher sur plusieurs nœuds : la coordination
+              (verrous, validation en deux phases) limite le passage à
+              l'échelle. BASE réduit cette coordination.
+    \end{itemize}
+\end{frame}

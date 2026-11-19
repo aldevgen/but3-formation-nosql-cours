@@ -1,6 +1,9 @@
-\begin{frame}[standout]
+\subsection{Bases de données orientées clé-valeur}
 
-    Bases de données clé-valeur
+\begin{frame}
+    <handout:0>[standout]
+
+    Bases de données orientées clé-valeur
 
     \note{
         Cette slide annonce une famille très simple à comprendre : une clé
@@ -59,21 +62,22 @@
 
 \begin{frame}{Bases de données clé-valeur}
     \begin{figure}[htb]
-        \centering
-        \begin{tikzpicture}
-            \node[minimum width=3cm, minimum height=2cm] at (0, 0)
-                {\includesvg[height=1cm]{img/db/redis.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -2)
-                {\includesvg[height=1cm]{img/db/riak.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, 0)
-                {\includesvg[height=1cm]{img/db/memcached.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -2)
-                {\includegraphics[height=1cm]{img/db/accumulo.png}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -4)
-                {\includegraphics[height=1cm]{img/db/aws-dynamodb.png}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -4)
-                {\includegraphics[height=1cm]{img/db/oracle-nosql.png}};
-        \end{tikzpicture}
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[minimum width=3cm, minimum height=2cm] at (0, 0)
+                    {\includesvg[height=1cm]{img/db/redis.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (8, 0)
+                    {\includesvg[height=1cm]{img/db/riak.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, 0)
+                    {\includesvg[height=1cm]{img/db/memcached.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (0, -2.5)
+                    {\includegraphics[height=1cm]{img/db/accumulo.png}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, -2.5)
+                    {\includegraphics[height=1cm]{img/db/aws-dynamodb.png}};
+                \node[minimum width=3cm, minimum height=2cm] at (8, -2.5)
+                    {\includegraphics[height=1cm]{img/db/oracle-nosql.png}};
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -144,10 +148,12 @@
     \prosbox{
         \textbf{Avantages}
         \begin{itemize}
-            \item Lectures et écritures extrêmement rapides grâce à l'accès
-                  direct par clé.
-            \item Scalabilité horizontale facile pour de grands ensembles de
-                  données.
+            \item Lectures et écritures très rapides grâce à l'accès direct par
+                  clé.
+            \item Modèle simple, facile à répartir par hachage de la clé :
+                  scalabilité horizontale.
+            \item Adapté aux accès simples et fréquents : caches, sessions,
+                  paniers, préférences.
         \end{itemize}
     }
     \vfill
@@ -155,8 +161,11 @@
     \consbox{
         \textbf{Inconvénients}
         \begin{itemize}
-            \item Absence de requêtes complexes.
-            \item Mauvaise gestion du schéma.
+            \item Il faut connaître la clé : pas de recherche sur le contenu de
+                  la valeur.
+            \item Ni relations ni jointures : la logique est déportée dans
+                  l'application.
+            \item Valeur opaque : aucun contrôle de structure côté base.
         \end{itemize}
     }
     \vfill

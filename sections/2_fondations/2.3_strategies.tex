@@ -1,0 +1,1447 @@
+\subsection{Stratégies de partitionnement}
+
+\begin{frame}
+    <handout:0>[standout]
+
+    Différentes stratégies de partitionnement
+
+\end{frame}
+
+\begin{frame}{Différentes stratégies de partitionnement}
+
+    \begin{columns}[onlytextwidth]% align columns
+        \begin{column}{.48\textwidth}
+            \begin{figure}[htb]
+                \resizebox{\textwidth}{!}{
+                    \begin{tikzpicture}
+                        % Include the file stack icon
+                        \node[anchor=south west,scale=0.6,label=below:Data source] at (0,-1)
+                            (filepartition) {\filepartition};
+
+                        \node[
+                                database,ultra thick,database radius=1cm,
+                                database segment height=0.5cm,
+                                database top segment={draw=black,fill=customred},
+                                database middle segment={draw=black,fill=customred},
+                                database bottom segment={draw=black,fill=customred},
+                                scale=0.6
+                            ] at (5,2)
+                            (shard1) {};
+
+                        \node[
+                                database,ultra thick,database radius=1cm,
+                                database segment height=0.5cm,
+                                database top segment={draw=black,fill=customblue},
+                                database middle segment={draw=black,fill=customblue},
+                                database bottom segment={draw=black,fill=customblue},
+                                scale=0.6
+                            ] at (5,0)
+                            (shard2) {};
+
+                        \node[
+                                database,ultra thick,database radius=1cm,
+                                database segment height=0.5cm,
+                                database top segment={draw=black,fill=customgreen},
+                                database middle segment={draw=black,fill=customgreen},
+                                database bottom segment={draw=black,fill=customgreen},
+                                scale=0.6
+                            ] at (5,-2)
+                            (shard3) {};
+
+                        % links
+                        \draw [->, thick, draw=gray] (filepartition.east)
+                            -- node [above] {\textcolor{gray}{\bfseries ?}}
+                            (shard1.west);
+                        \draw [->, thick, draw=gray] (filepartition.east)
+                            -- node [above] {\textcolor{gray}{\bfseries ?}}
+                            (shard2.west);
+                        \draw [->, thick, draw=gray] (filepartition.east)
+                            -- node [above] {\textcolor{gray}{\bfseries ?}}
+                            (shard3.west);
+                    \end{tikzpicture}
+                }
+            \end{figure}
+        \end{column}%
+        \hfill%
+        \begin{column}{.48\textwidth}
+            \small
+            \begin{itemize}
+                \item Partitionnement par tourniquet
+                \item Partitionnement par intervalle
+                \item Partitionnement par clé/liste
+                \item Partitionnement par hachage
+            \end{itemize}
+        \end{column}%
+    \end{columns}
+
+\end{frame}
+
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%                                                                   Partitionnement par tourniquet
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Partitionnement par tourniquet}
+
+    \begin{definitionbox}
+        Le \textbf{partitionnement par tourniquet} (\textit{round-robin
+        partitioning} en anglais) est une méthode de distribution des données où
+        chaque enregistrement est successivement assigné à l'une des partitions
+        disponibles de \textbf{manière cyclique}, assurant une répartition
+        équilibrée de la charge
+    \end{definitionbox}
+
+    \pause
+
+    \begin{examplebox}{Exemple}
+        \textbf{Comment assigner une donnée $i$ à un n\oe{}ud $n_j$ ?}
+
+        La donnée située à l'index $i$ sera assignée au n\oe{}ud d'index $j$
+        noté $n_j$ avec \textit{$n_j$ = i mod n} où $n$ est le nombre de
+        n\oe{}uds.
+    \end{examplebox}
+
+\end{frame}
+
+\ifstudenthandout
+\begin{frame}{Partitionnement par tourniquet}
+    \partitionexercise[On considérera qu'un modulo 0 \\(ie 3 mod 3 = 0) correspond au n\oe{}ud 3.]
+    {Comment partitionner par tourniquet selon l'ID de l'utilisateur ?}
+    {\begin{tabular}{|c|c|c|c|c|}
+            \hline
+            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+            \hline
+               1000     &      Adèle      &    Guyot     &      30      &     Paris      \\
+               1001     &      Lily       &   Anderson   &      39      &    Londres     \\
+               1002     &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+               1003     &      Finn       &     Ryan     &      42      &     Dublin     \\
+               1004     &     Shannon     &    Quinn     &      58      &     Dublin     \\
+               1005     &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+               1006     &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+            \hline
+        \end{tabular}}
+\end{frame}
+
+\else
+\begin{frame}{Partitionnement par tourniquet}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[] at (-1.5,0) (users)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                        \textbf{ID}              & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+                            \hline
+                             \rowcolorfrom{2}{customred!20}1000  &      Adèle      &    Guyot     &      30      &     Paris      \\
+                            \rowcolorfrom{3}{customblue!20}1001  &      Lily       &   Anderson   &      39      &    Londres     \\
+                            \rowcolorfrom{4}{customgreen!20}1002 &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+                             \rowcolorfrom{5}{customred!20}1003  &      Finn       &     Ryan     &      42      &     Dublin     \\
+                            \rowcolorfrom{6}{customblue!20}1004  &     Shannon     &    Quinn     &      58      &     Dublin     \\
+                            \rowcolorfrom{7}{customgreen!20}1005 &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+                             \rowcolorfrom{8}{customred!20}1006  &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[above=of users,text width=10cm,align=center] (question)
+                    {Comment partitionner par tourniquet\\ selon l'ID de
+                        l'utilisateur ?};
+                \node[below=of users,text width=10cm,align=center] (remarque)
+                    {On considérera qu'un modulo 0 \\(ie 3 mod 3 = 0) correspond
+                        au n\oe{}ud 3.};
+
+                \onslide<2| handout:0>{\node[below=of users,yshift=-1.5cm] (Adèle) {Adèle : user ID mod n = 1000 mod 3 = 1};}
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customred},
+                        database middle segment={draw=black,fill=customred},
+                        database bottom segment={draw=black,fill=customred},
+                        scale=0.8, label=below:N\oe{}ud 1
+                    ] at (5,3)
+                    (shard1) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customblue},
+                        database middle segment={draw=black,fill=customblue},
+                        database bottom segment={draw=black,fill=customblue},
+                        scale=0.8, label=below:N\oe{}ud 2
+                    ] at (5,0)
+                    (shard2) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customgreen},
+                        database middle segment={draw=black,fill=customgreen},
+                        database bottom segment={draw=black,fill=customgreen},
+                        scale=0.8, label=below:N\oe{}ud 3
+                    ] at (5,-3)
+                    (shard3) {};
+
+                \onslide<2-4| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<5-7| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                               1003     &      Finn       &     Ryan     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<8->{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                               1003     &      Finn       &     Ryan     \\
+                               1006     &   Emmanuelle    &    Payet     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<3-5| handout:0>{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<6->{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                               1004     &     Shannon     &    Quinn     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<4-6| handout:0>{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<7->{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                               1005     &      Imani      &  Mapirimoja  \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<2,5,8>{\draw [->, thick, draw=customred] (users) -- node [above,midway,align=center,sloped] {} (shard1);}
+                \onslide<3,6>{\draw [->, thick, draw=customblue] (users) -- node [above,midway,align=center,sloped] {} (shard2);}
+                \onslide<4,7>{\draw [->, thick, draw=customgreen] (users) -- node [above,midway,align=center,sloped] {} (shard3);}
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
+
+\fi
+
+\begin{frame}{Avantages et inconvénients du partitionnement par tourniquet}
+
+    \prosbox{
+        \textbf{Lecture} : bonne répartition des données, possibilité de
+        paralléliser les lectures sur plusieurs partitions
+
+        \textbf{Écriture} : écritures réparties uniformément entre les
+        partitions, évitant les partitions surchargées et les goulots
+        d'étranglement
+    }
+
+    \pause
+
+    \consbox{
+        \textbf{Lecture} : une recherche sur une valeur précise nécessite
+        généralement de parcourir toutes les partitions
+
+        \textbf{Écriture} : pas de regroupement logique des données, ce qui peut
+        compliquer la gestion et l'accès à des ensembles de données liés
+    }
+
+\end{frame}
+
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%                                                                   Partitionnement par intervalle
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Partitionnement par intervalle}
+
+    \begin{definitionbox}
+        Le \textbf{partitionnement par intervalle} ou également appelé
+        partitionnement par plage (\textit{interval partitioning} en anglais)
+        scinde les données en partitions basées sur des plages de valeurs
+        spécifiques (par exemple, des plages de dates, de montants, etc.).
+    \end{definitionbox}
+
+    \pause
+
+    \begin{noteblock}
+        Le partitionnement par intervalle est souvent utilisé pour les données
+        temporelles, où les enregistrements sont répartis en fonction de la date
+        ou de l'heure de création.
+    \end{noteblock}
+\end{frame}
+
+\begin{frame}
+    <handout:0>{Partitionnement par intervalle}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[] at (-1,0) (users)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                                        \textbf{ID}              & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                            \hline
+                             \rowcolorfrom{2}{customred!20}1000  &      Adèle      &    Guyot     &      30      \\
+                             \rowcolorfrom{3}{customred!20}1001  &      Lily       &   Anderson   &      39      \\
+                             \rowcolorfrom{4}{customred!20}1002  &     Declan      &   O'Mahony   &      26      \\
+                            \rowcolorfrom{5}{customblue!20}1003  &      Finn       &     Ryan     &      42      \\
+                            \rowcolorfrom{6}{customblue!20}1004  &     Shannon     &    Quinn     &      58      \\
+                            \rowcolorfrom{7}{customblue!20}1005  &      Imani      &  Mapirimoja  &      66      \\
+                            \rowcolorfrom{8}{customgreen!20}1006 &   Emmanuelle    &    Payet     &      71      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[above=of shard1,
+                        text width=14.5cm,xshift=-0.5cm,yshift=-0.5cm,align=center]
+                    (question)
+                    {Comment partitionner par intervalle selon l'âge de
+                        l'utilisateur avec les catégories d'âge suivantes : 20 à
+                        39 ans, 40 à 69 ans et 70 ans et plus ?};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customred},
+                        database middle segment={draw=black,fill=customred},
+                        database bottom segment={draw=black,fill=customred},
+                        scale=0.8, label=below:N\oe{}ud 1
+                    ] at (5,3)
+                    (shard1) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customblue},
+                        database middle segment={draw=black,fill=customblue},
+                        database bottom segment={draw=black,fill=customblue},
+                        scale=0.8, label=below:N\oe{}ud 2
+                    ] at (5,0)
+                    (shard2) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customgreen},
+                        database middle segment={draw=black,fill=customgreen},
+                        database bottom segment={draw=black,fill=customgreen},
+                        scale=0.8, label=below:N\oe{}ud 3
+                    ] at (5,-3)
+                    (shard3) {};
+
+                \onslide<2>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1000     &      Adèle      &    Guyot     &      30      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<3>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1000     &      Adèle      &    Guyot     &      30      \\
+                               1001     &      Lily       &   Anderson   &      39      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<4->{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1000     &      Adèle      &    Guyot     &      30      \\
+                               1001     &      Lily       &   Anderson   &      39      \\
+                               1002     &     Declan      &   O'Mahony   &      26      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<5>{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1003     &      Finn       &     Ryan     &      42      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<6>{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1003     &      Finn       &     Ryan     &      42      \\
+                               1004     &     Shannon     &    Quinn     &      58      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<7->{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1003     &      Finn       &     Ryan     &      42      \\
+                               1004     &     Shannon     &    Quinn     &      58      \\
+                               1005     &      Imani      &  Mapirimoja  &      66      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<8->{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1006     &   Emmanuelle    &    Payet     &      71      \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<2-4>{\draw [->, thick, draw=customred] (users) -- node [above,midway,align=center,sloped] {} (shard1);}
+                \onslide<5-7>{\draw [->, thick, draw=customblue] (users) -- node [above,midway,align=center,sloped] {} (shard2);}
+                \onslide<8>{\draw [->, thick, draw=customgreen] (users) -- node [above,midway,align=center,sloped] {} (shard3);}
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
+
+\ifstudenthandout
+\begin{frame}{Partitionnement par intervalle}
+    \partitionexercise
+    {Comment partitionner par intervalle selon l'âge de l'utilisateur avec les
+        catégories d'âge suivantes : 20 à 39 ans, 40 à 69 ans et 70 ans et plus
+        ?}
+    {\begin{tabular}{|c|c|c|c|}
+            \hline
+            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+            \hline
+               1000     &      Adèle      &    Guyot     &      30      \\
+               1001     &      Lily       &   Anderson   &      39      \\
+               1002     &     Declan      &   O'Mahony   &      26      \\
+               1003     &      Finn       &     Ryan     &      42      \\
+               1004     &     Shannon     &    Quinn     &      58      \\
+               1005     &      Imani      &  Mapirimoja  &      66      \\
+               1006     &   Emmanuelle    &    Payet     &      71      \\
+            \hline
+        \end{tabular}}
+\end{frame}
+
+\else
+\begin{frame}
+    <beamer:0>{Partitionnement par intervalle}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[] at (-1,0) (users)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                                     \textbf{ID}          & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                            \hline
+                             \rowcolor{customred!20}1000  &      Adèle      &    Guyot     &      30      \\
+                             \rowcolor{customred!20}1001  &      Lily       &   Anderson   &      39      \\
+                             \rowcolor{customred!20}1002  &     Declan      &   O'Mahony   &      26      \\
+                            \rowcolor{customblue!20}1003  &      Finn       &     Ryan     &      42      \\
+                            \rowcolor{customblue!20}1004  &     Shannon     &    Quinn     &      58      \\
+                            \rowcolor{customblue!20}1005  &      Imani      &  Mapirimoja  &      66      \\
+                            \rowcolor{customgreen!20}1006 &   Emmanuelle    &    Payet     &      71      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[above=of shard1,
+                        text width=14.5cm,xshift=-0.5cm,yshift=-0.5cm,align=center]
+                    (question)
+                    {Comment partitionner par intervalle selon l'âge de
+                        l'utilisateur avec les catégories d'âge suivantes : 20 à
+                        39 ans, 40 à 69 ans et 70 ans et plus ?};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customred},
+                        database middle segment={draw=black,fill=customred},
+                        database bottom segment={draw=black,fill=customred},
+                        scale=0.8, label=below:N\oe{}ud 1
+                    ] at (5,3)
+                    (shard1) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customblue},
+                        database middle segment={draw=black,fill=customblue},
+                        database bottom segment={draw=black,fill=customblue},
+                        scale=0.8, label=below:N\oe{}ud 2
+                    ] at (5,0)
+                    (shard2) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customgreen},
+                        database middle segment={draw=black,fill=customgreen},
+                        database bottom segment={draw=black,fill=customgreen},
+                        scale=0.8, label=below:N\oe{}ud 3
+                    ] at (5,-3)
+                    (shard3) {};
+
+                \node[right=of shard1, xshift=0.1cm] (users1)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1000     &      Adèle      &    Guyot     &      30      \\
+                               1001     &      Lily       &   Anderson   &      39      \\
+                               1002     &     Declan      &   O'Mahony   &      26      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[right=of shard2, xshift=0.1cm] (users2)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1003     &      Finn       &     Ryan     &      42      \\
+                               1004     &     Shannon     &    Quinn     &      58      \\
+                               1005     &      Imani      &  Mapirimoja  &      66      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[right=of shard3, xshift=0.1cm] (users3)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} \\
+                               1006     &   Emmanuelle    &    Payet     &      71      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \draw [->, thick, draw=customred] (users) -- (shard1);
+                \draw [->, thick, draw=customblue] (users) -- (shard2);
+                \draw [->, thick, draw=customgreen] (users) -- (shard3);
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
+
+\fi
+
+\begin{frame}{Avantages et inconvénients du partitionnement par intervalle}
+
+    \prosbox{
+        \textbf{Lecture} : très performant pour les recherches par intervalle,
+        car elles accèdent uniquement à la partition pertinente
+
+        \textbf{Écriture} : efficace lorsque les écritures sont réparties sur
+        plusieurs intervalles
+    }
+
+    \note{Avantage d'écriture : particulièrement utile pour les données
+        temporelles ou séquentielles}
+
+    \pause
+
+    \consbox{
+        \textbf{Lecture} : une requête qui ne correspond pas au critère
+        d'intervalle peut nécessiter de parcourir plusieurs partitions
+
+        \textbf{Écriture} : risque de créer une partition déséquilibrée si les
+        nouvelles données sont concentrées dans un même intervalle
+    }
+
+\end{frame}
+
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%                                                                   Partitionnement par clé
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Partitionnement par clé}
+
+    \begin{definitionbox}
+        Le \textbf{partitionnement par clé (ou liste)} (\textit{key
+        partitioning} ou \textit{list partitioning} en anglais) répartit les
+        données en fonction de la valeur d'une ou plusieurs colonnes
+        spécifiques, qui sont appelées les clés de partitionnement.
+    \end{definitionbox}
+
+    \pause
+
+    \begin{noteblock}
+        Le partitionnement par clé est souvent utilisé pour les données qui
+        peuvent être regroupées en catégories distinctes, telles que les données
+        géographiques, les catégories de produits, etc.
+    \end{noteblock}
+\end{frame}
+
+% \begin{frame}{Partitionnement par clé}
+%     \small
+
+%     List partitioning is suitable for storing data whose columns contain a small number of enum values, and you often query and manage data based on these enum values.
+%     For example, columns represent geographical locations, states, and categories. Each value in a column represents an independent category.
+%      By partitioning data based on enum values, you can improve query performance and facilitate data management.
+
+%     List partitioning is particularly useful for scenarios where a partition needs to include multiple values for each partitioning column.
+%     For example, if a table includes the City column representing the city where an individual is from, and you often query and manage data by states and cities.
+%     At table creation, you can use the City column as the partitioning column for List Partitioning and specify that data of various cities within the same state
+%     are placed in one partition, for example PARTITION California VALUES IN ("Los Angeles", "San Francisco", "San Diego").
+%     This method can accelerate queries based on states and cities while facilitating data management.
+
+%     https://docs.starrocks.io/docs/table_design/list_partitioning
+
+% \end{frame}
+
+\ifstudenthandout
+\begin{frame}{Partitionnement par clé}
+    \partitionexercise
+    {Comment partitionner par clé selon la ville ?}
+    {\begin{tabular}{|c|c|c|c|}
+            \hline
+            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Ville} \\
+            \hline
+               1000     &      Adèle      &    Guyot     &     Paris      \\
+               1001     &      Lily       &   Anderson   &    Londres     \\
+               1002     &     Declan      &   O'Mahony   &     Dublin     \\
+               1003     &      Finn       &     Ryan     &     Dublin     \\
+               1004     &     Shannon     &    Quinn     &     Dublin     \\
+               1005     &      Imani      &  Mapirimoja  &     Paris      \\
+               1006     &   Emmanuelle    &    Payet     &     Paris      \\
+            \hline
+        \end{tabular}}
+\end{frame}
+
+\else
+\begin{frame}{Partitionnement par clé}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[] at (-1,0) (users)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                                        \textbf{ID}              & \textbf{Prénom} & \textbf{Nom} & \textbf{Ville} \\
+                            \hline
+                             \rowcolorfrom{2}{customred!20}1000  &      Adèle      &    Guyot     &     Paris      \\
+                            \rowcolorfrom{3}{customblue!20}1001  &      Lily       &   Anderson   &    Londres     \\
+                            \rowcolorfrom{4}{customgreen!20}1002 &     Declan      &   O'Mahony   &     Dublin     \\
+                            \rowcolorfrom{5}{customgreen!20}1003 &      Finn       &     Ryan     &     Dublin     \\
+                            \rowcolorfrom{6}{customgreen!20}1004 &     Shannon     &    Quinn     &     Dublin     \\
+                             \rowcolorfrom{7}{customred!20}1005  &      Imani      &  Mapirimoja  &     Paris      \\
+                             \rowcolorfrom{8}{customred!20}1006  &   Emmanuelle    &    Payet     &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[above=of shard1,align=center,xshift=-1cm,yshift=-0.6cm]
+                    (question) {Comment partitionner par clé selon la ville ?};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customred},
+                        database middle segment={draw=black,fill=customred},
+                        database bottom segment={draw=black,fill=customred},
+                        scale=0.8, label=below:N\oe{}ud 1
+                    ] at (5,3)
+                    (shard1) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customblue},
+                        database middle segment={draw=black,fill=customblue},
+                        database bottom segment={draw=black,fill=customblue},
+                        scale=0.8, label=below:N\oe{}ud 2
+                    ] at (5,0)
+                    (shard2) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customgreen},
+                        database middle segment={draw=black,fill=customgreen},
+                        database bottom segment={draw=black,fill=customgreen},
+                        scale=0.8, label=below:N\oe{}ud 3
+                    ] at (5,-3)
+                    (shard3) {};
+
+                \onslide<2-6| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<7| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                               1005     &      Imani      &  Mapirimoja  \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<8>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                               1005     &      Imani      &  Mapirimoja  \\
+                               1006     &   Emmanuelle    &    Payet     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<3->{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<4| handout:0>{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<5| handout:0>{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                               1003     &      Finn       &     Ryan     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<6->{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                               1003     &      Finn       &     Ryan     \\
+                               1004     &     Shannon     &    Quinn     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<2,7,8>{\draw [->, thick, draw=customred] (users) -- node [above,midway,align=center,sloped] {} (shard1);}
+                \onslide<3>{\draw [->, thick, draw=customblue] (users) -- node [above,midway,align=center,sloped] {} (shard2);}
+                \onslide<4-6>{\draw [->, thick, draw=customgreen] (users) -- node [above,midway,align=center,sloped] {} (shard3);}
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
+
+\fi
+
+\begin{frame}{Avantages et inconvénients du partitionnement par clé}
+
+    \prosbox{
+        \textbf{Lecture} : accès rapide aux partitions correspondant à une
+        valeur ou à un groupe de valeurs
+
+        \textbf{Écriture} : permet de contrôler précisément la répartition des
+        données
+    }
+
+    \note{Avantage d'écriture : Les opérations d'écriture sont distribuées de
+        manière équilibrée si la distribution des clés est uniforme, évitant
+        ainsi les goulots d'étranglement.}
+
+    \pause
+
+    \consbox{
+        \textbf{Lecture} : les requêtes portant sur plusieurs groupes de valeurs
+        peuvent nécessiter de lire plusieurs partitions
+
+        \textbf{Écriture} : risque de déséquilibre si certaines valeurs sont
+        beaucoup plus fréquentes que d'autres (skewed distribution)
+    }
+
+\end{frame}
+
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+%                                                                   Partitionnement par hachage
+% ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Partitionnement par hachage}
+
+    \begin{definitionbox}
+        Le \textbf{partitionnement par hachage} (\textit{hash partitioning} en
+        anglais) distribue les données en fonction du résultat d'une fonction de
+        hachage appliquée à une ou plusieurs colonnes.
+        \[
+            f(x) = y
+        \]
+        avec $x$ la clé de partitionnement et $y$ le n\oe{}ud de destination.
+    \end{definitionbox}
+
+    \pause
+
+    \begin{noteblock}
+        Il existe de nombreuses fonctions de hachage comme xxHash ou MurmurHash
+        (utilisé par Memcached et Apache Cassandra) qui permettent de générer un
+        hachage unique pour chaque valeur d'entrée.
+    \end{noteblock}
+
+    \note{
+        Le partitionnement par hachage est souvent utilisé pour répartir
+        uniformément les données et éviter les déséquilibres de charge. Avec le
+        partitionnement par hachage, les données sont réparties de manière
+        aléatoire, mais déterministe.
+    }
+
+\end{frame}
+
+\ifstudenthandout
+\begin{frame}{Partitionnement par hachage}
+    \partitionexercise
+    {Comment partitionner par hachage selon l'ID de l'utilisateur ?}
+    {\begin{tabular}{|c|c|c|c|}
+            \hline
+            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} & \textbf{Hash} \\
+            \hline
+               1000     &      Adèle      &    Guyot     &  f(1000) = 2  \\
+               1001     &      Lily       &   Anderson   &  f(1001) = 1  \\
+               1002     &     Declan      &   O'Mahony   &  f(1002) = 3  \\
+               1003     &      Finn       &     Ryan     &  f(1003) = 3  \\
+               1004     &     Shannon     &    Quinn     &  f(1004) = 1  \\
+               1005     &      Imani      &  Mapirimoja  &  f(1005) = 2  \\
+               1006     &   Emmanuelle    &    Payet     &  f(1006) = 1  \\
+            \hline
+        \end{tabular}}
+\end{frame}
+
+\else
+\begin{frame}{Partitionnement par hachage}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[] at (-1,0) (users)
+                    {
+                        \begin{tabular}{|c|c|c|c|}
+                            \hline
+                                        \textbf{ID}              & \textbf{Prénom} & \textbf{Nom} & \textbf{Hash} \\
+                            \hline
+                            \rowcolorfrom{2}{customblue!20}1000  &      Adèle      &    Guyot     &  f(1000) = 2  \\
+                             \rowcolorfrom{3}{customred!20}1001  &      Lily       &   Anderson   &  f(1001) = 1  \\
+                            \rowcolorfrom{4}{customgreen!20}1002 &     Declan      &   O'Mahony   &  f(1002) = 3  \\
+                            \rowcolorfrom{5}{customgreen!20}1003 &      Finn       &     Ryan     &  f(1003) = 3  \\
+                             \rowcolorfrom{6}{customred!20}1004  &     Shannon     &    Quinn     &  f(1004) = 1  \\
+                            \rowcolorfrom{7}{customblue!20}1005  &      Imani      &  Mapirimoja  &  f(1005) = 2  \\
+                             \rowcolorfrom{8}{customred!20}1006  &   Emmanuelle    &    Payet     &  f(1006) = 1  \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[above=of shard1,text width=10cm,xshift=-1cm,yshift=-0.6cm]
+                    (question)
+                    {Comment partitionner par hachage selon l'ID de
+                        l'utilisateur ?};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customred},
+                        database middle segment={draw=black,fill=customred},
+                        database bottom segment={draw=black,fill=customred},
+                        scale=0.8, label=below:N\oe{}ud 1
+                    ] at (5,3)
+                    (shard1) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customblue},
+                        database middle segment={draw=black,fill=customblue},
+                        database bottom segment={draw=black,fill=customblue},
+                        scale=0.8, label=below:N\oe{}ud 2
+                    ] at (5,0)
+                    (shard2) {};
+
+                \node[
+                        database,ultra thick,database radius=1cm,
+                        database segment height=0.5cm,
+                        database top segment={draw=black,fill=customgreen},
+                        database middle segment={draw=black,fill=customgreen},
+                        database bottom segment={draw=black,fill=customgreen},
+                        scale=0.8, label=below:N\oe{}ud 3
+                    ] at (5,-3)
+                    (shard3) {};
+
+                \onslide<3-5| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<6-7| handout:0>{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                               1004     &     Shannon     &    Quinn     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<8->{\node[right=of shard1, xshift=0.1cm] (users1) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1001     &      Lily       &   Anderson   \\
+                               1004     &     Shannon     &    Quinn     \\
+                               1006     &   Emmanuelle    &    Payet     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<2-6| handout:0>{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<7->{\node[right=of shard2, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1000     &      Adèle      &    Guyot     \\
+                               1005     &      Imani      &  Mapirimoja  \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<4| handout:0>{\node[right=of shard3, xshift=0.1cm] (users2) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<5->{\node[right=of shard3, xshift=0.1cm] (users3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \textbf{ID} & \textbf{Prénom} & \textbf{Nom} \\
+                               1002     &     Declan      &   O'Mahony   \\
+                               1003     &      Finn       &     Ryan     \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                \onslide<3,6,8>{\draw [->, thick, draw=customred] (users) -- node [above,midway,align=center,sloped] {} (shard1);}
+                \onslide<2,7>{\draw [->, thick, draw=customblue] (users) -- node [above,midway,align=center,sloped] {} (shard2);}
+                \onslide<4-5>{\draw [->, thick, draw=customgreen] (users) -- node [above,midway,align=center,sloped] {} (shard3);}
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
+
+\fi
+
+\begin{frame}{Avantages et inconvénients du partitionnement par hachage}
+
+    \prosbox{
+        \textbf{Lecture} : très efficace pour les recherches portant sur une clé
+        exacte
+
+        \textbf{Écriture} : distribution généralement uniforme des données entre
+        les partitions, ce qui équilibre la charge
+    }
+
+    \pause
+
+    \consbox{
+        \textbf{Lecture} : peu efficace pour les recherches par intervalle, car
+        les valeurs proches peuvent être réparties dans des partitions
+        différentes
+
+        \textbf{Écriture} : la modification du nombre de partitions peut
+        nécessiter une redistribution importante des données
+    }
+
+\end{frame}
+
+\begin{frame}{Comparatif des différentes stratégies de partitionnement}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[label=below:Partitionnement par tourniquet] at (0,0)
+                    (tourniquet)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                \textbf{Identifiant}      & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+                            \hline
+                             \rowcolor{customred!20}1000  &      Adèle      &    Guyot     &      30      &     Paris      \\
+                            \rowcolor{customblue!20}1001  &      Lily       &   Anderson   &      39      &    Londres     \\
+                            \rowcolor{customgreen!20}1002 &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+                             \rowcolor{customred!20}1003  &      Finn       &     Ryan     &      42      &     Dublin     \\
+                            \rowcolor{customblue!20}1004  &     Shannon     &    Quinn     &      58      &     Dublin     \\
+                            \rowcolor{customgreen!20}1005 &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+                             \rowcolor{customred!20}1006  &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[label=below:Partitionnement par intervalle (âge),right=of tourniquet,
+                        xshift=0.1cm]
+                    (intervalle)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                \textbf{Identifiant}      & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+                            \hline
+                             \rowcolor{customred!20}1000  &      Adèle      &    Guyot     &      30      &     Paris      \\
+                             \rowcolor{customred!20}1001  &      Lily       &   Anderson   &      39      &    Londres     \\
+                             \rowcolor{customred!20}1002  &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+                            \rowcolor{customblue!20}1003  &      Finn       &     Ryan     &      42      &     Dublin     \\
+                            \rowcolor{customblue!20}1004  &     Shannon     &    Quinn     &      58      &     Dublin     \\
+                            \rowcolor{customblue!20}1005  &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+                            \rowcolor{customgreen!20}1006 &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[label=below:Partitionnement par clé (ville),below=of tourniquet,
+                        yshift=-0.1cm]
+                    (cle)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                \textbf{Identifiant}      & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+                            \hline
+                             \rowcolor{customred!20}1000  &      Adèle      &    Guyot     &      30      &     Paris      \\
+                            \rowcolor{customblue!20}1001  &      Lily       &   Anderson   &      39      &    Londres     \\
+                            \rowcolor{customgreen!20}1002 &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+                            \rowcolor{customgreen!20}1003 &      Finn       &     Ryan     &      42      &     Dublin     \\
+                            \rowcolor{customgreen!20}1004 &     Shannon     &    Quinn     &      58      &     Dublin     \\
+                             \rowcolor{customred!20}1005  &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+                             \rowcolor{customred!20}1006  &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                \node[label=below:Partitionnement par hachage,right=of cle,
+                        xshift=0.1cm]
+                    (hachage)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                \textbf{Identifiant}      & \textbf{Prénom} & \textbf{Nom} & \textbf{Âge} & \textbf{Ville} \\
+                            \hline
+                            \rowcolor{customblue!20}1000  &      Adèle      &    Guyot     &      30      &     Paris      \\
+                             \rowcolor{customred!20}1001  &      Lily       &   Anderson   &      39      &    Londres     \\
+                            \rowcolor{customgreen!20}1002 &     Declan      &   O'Mahony   &      26      &     Dublin     \\
+                            \rowcolor{customgreen!20}1003 &      Finn       &     Ryan     &      42      &     Dublin     \\
+                             \rowcolor{customred!20}1004  &     Shannon     &    Quinn     &      58      &     Dublin     \\
+                            \rowcolor{customblue!20}1005  &      Imani      &  Mapirimoja  &      66      &     Paris      \\
+                             \rowcolor{customred!20}1006  &   Emmanuelle    &    Payet     &      71      &     Paris      \\
+                            \hline
+                        \end{tabular}
+                    };
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        \textbf{Question} : Que pensez-vous de ces différentes stratégies de
+        partitionnement ?
+
+        \textbf{Question} : Quelle est la meilleure stratégie de partitionnement
+        pour la lecture et l'écriture des données ?
+
+        \begin{itemize}
+            \item Le partitionnement par tourniquet est simple et efficace pour
+                  équilibrer la charge d'écriture, mais il ne prend pas en
+                  compte les caractéristiques des données.
+            \item Le partitionnement par intervalle est efficace pour les
+                  requêtes par plage, mais peut entraîner des déséquilibres si
+                  les données sont concentrées dans certaines plages.
+            \item Le partitionnement par clé permet de regrouper les données par
+                  catégories, mais peut également entraîner des déséquilibres si
+                  certaines catégories sont plus fréquentes que d'autres.
+            \item Le partitionnement par hachage répartit les données de manière
+                  uniforme, mais peut rendre les recherches par plage moins
+                  efficaces.
+        \end{itemize}
+    }
+
+\end{frame}
+
+\begin{frame}{Cas d'usage}
+
+    Karima Benali dirige une société de location de vélos avec trois agences
+    situées à Lille, Bordeaux et Strasbourg. Il souhaite stocker les
+    réservations dans une base de données en fonction de ses différentes
+    agences.
+
+    \begin{table}[]
+        \begin{tabular}{|c|c|c|c|c|}
+            \hline
+            \rowcolor{lipstick}\color{white}\textbf{Réservation} & \color{white}\textbf{Client$\cdot$e} & \color{white}\textbf{Vélo} & \color{white}\textbf{Date} & \color{white}\textbf{Agence} \\
+            \hline
+                                   R-201                         &             Inès Martin              &         Électrique         &         2026-03-02         &            Lille             \\
+                                   R-202                         &             Hugo Lefèvre             &           Ville            &         2026-03-02         &           Bordeaux           \\
+                                   R-203                         &             Léa Roussel              &            VTT             &         2026-03-03         &          Strasbourg          \\
+                                   R-204                         &             Malik Diallo             &         Électrique         &         2026-03-03         &            Lille             \\
+                                   R-205                         &             Jeanne Petit             &           Cargo            &         2026-03-04         &           Bordeaux           \\
+                                   R-206                         &              Noah Weber              &           Ville            &         2026-03-04         &          Strasbourg          \\
+                                   R-207                         &            Sofia Garnier             &            VTT             &         2026-03-05         &            Lille             \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    Il vous demande de l'aider à choisir la meilleure stratégie de
+    partitionnement pour stocker les réservations en fonction de l'agence.
+
+\end{frame}
+
+\begin{frame}{Résumé des performances}
+
+    \begin{table}
+        \centering
+        \begin{tabular}{|l|l|l|}
+            \hline
+            \textbf{Technique} & \textbf{Lecture}                              & \textbf{Écriture}                            \\
+            \hline
+            Tourniquet         & \textcolor{customred}{\textbf{Faible}}        & \textcolor{customgreen}{\textbf{Très bonne}} \\
+            Intervalle         & \textcolor{customgreen}{\textbf{Très bonne}}* & \textcolor{orange}{\textbf{Variable}}        \\
+            Clé/liste          & \textcolor{customgreen}{\textbf{Très bonne}}* & \textcolor{orange}{\textbf{Bonne}}           \\
+            Hachage            & \textcolor{customgreen}{\textbf{Bonne}}*      & \textcolor{customgreen}{\textbf{Très bonne}} \\
+            \hline
+        \end{tabular}
+    \end{table}
+
+    * surtout lorsque la requête utilise le critère de partitionnement.
+
+    \note{
+        \begin{columns}[t,onlytextwidth]
+            \begin{column}{.49\textwidth}
+                \textbf{Lecture}
+                \small
+                \begin{itemize}
+                    \item \textbf{Partitionnement par intervalle} $\rightarrow$
+                          \textcolor{customgreen}{\textbf{Très bon}} pour les
+                          requêtes par plage
+                    \item \textbf{Partitionnement par clé/liste} $\rightarrow$
+                          \textcolor{customgreen}{\textbf{Très bon}} pour les
+                          recherches sur une valeur précise
+                    \item \textbf{Partitionnement par hachage} $\rightarrow$
+                          \textcolor{customgreen}{\textbf{Bon}} pour les
+                          recherches par clé exacte
+                    \item \textbf{Partitionnement par tourniquet} $\rightarrow$
+                          \textcolor{customred}{\textbf{Moins bon}} pour les
+                          recherches ciblées
+                \end{itemize}
+            \end{column}
+            \hfill
+            \begin{column}{.49\textwidth}
+                \textbf{Écriture}
+
+                \small
+                \begin{itemize}
+                    \item \textbf{Partitionnement par hachage} $\rightarrow$
+                          \textcolor{customgreen}{\textbf{Très bon}},
+                          distribution généralement uniforme
+                    \item \textbf{Partitionnement par tourniquet} $\rightarrow$
+                          \textcolor{customgreen}{\textbf{Très bon}},
+                          distribution uniforme par construction
+                    \item \textbf{Partitionnement par clé/liste} $\rightarrow$
+                          \textcolor{orange}{\textbf{Bon}}, mais dépend de la
+                          répartition des valeurs
+                    \item \textbf{Partitionnement par intervalle} $\rightarrow$
+                          \textcolor{customred}{\textbf{Variable}}, risque de
+                          surcharge sur certaines partitions (même intervalle)
+                \end{itemize}
+            \end{column}
+        \end{columns}
+
+        \vspace{0.2cm}
+
+        \textbf{Lecture} : Intervalle / Clé-Liste $>$ Hachage $>$ Tourniquet
+
+        \textbf{Écriture} : Hachage $\approx$ Tourniquet $>$ Clé-Liste $>$
+        Intervalle
+
+        \vspace{0.2cm}
+
+        Le choix de la stratégie dépend du type de requêtes majoritaires
+        (lecture ou écriture), de la distribution des données, et des besoins
+        spécifiques de l'application en termes de performance.
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Choisir une clé de partitionnement}
+%     \begin{itemize}
+%         \item La clé doit répartir les données \textbf{et le débit} entre les nœuds.
+%         \item Elle doit correspondre aux requêtes fréquentes pour éviter d'interroger tout le cluster.
+%         \item Une clé monotone (date ou compteur) peut concentrer les écritures sur la dernière partition.
+%         \item Une clé trop peu distincte (ville, catégorie) risque de créer des partitions déséquilibrées.
+%     \end{itemize}
+%
+%     \begin{examplebox}{Exemple : mesures de capteurs}
+%         Partitionner par \texttt{station\_id} cible les lectures d'une station.
+%         Ajouter un jour à la clé borne la taille des partitions, mais une lecture sur plusieurs jours
+%         devra interroger plusieurs partitions.
+%     \end{examplebox}
+%
+%     \note{
+%         Il n'existe pas de clé idéale indépendamment des requêtes. Évaluer les cardinalités,
+%         la fréquence des accès et l'arrivée des nouvelles données. Une bonne répartition
+%         de l'historique ne garantit pas une bonne répartition des écritures futures.
+%     }
+% \end{frame}
+
+\begin{frame}{Choisir une clé de partitionnement}
+    La clé doit répartir les données \textbf{et le débit} entre les nœuds.
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[lab/.style={font=\scriptsize},]
+                % Number of writes on each of the 3 nodes, for 3 candidate keys
+                \foreach \dx/\key/\ha/\hb/\hc/\col/\verdict in
+                    {
+                        0/date/0.08/0.08/1.4/customred/{la dernière
+                            partition\\reçoit toutes les écritures},
+                        4/ville/1.2/0.4/0.15/orange/{peu de valeurs distinctes
+                            :\\ partitions déséquilibrées},
+                        8/\texttt{station\_id}/0.55/0.5/0.55/customgreen/{répartition
+                            \\équilibrée}}
+                    {
+                        \begin{scope}[xshift=\dx cm]
+                            \node[font=\small] at (1.05,1.8) {clé : \key};
+                            \draw[gray] (-0.1,0) -- (2.2,0);
+                            \foreach \i/\h in {0/\ha, 1/\hb, 2/\hc}
+                                {
+                                    \draw[fill=\col!60, draw=\col] (\i*0.7,0)
+                                    rectangle (\i*0.7+0.5,\h); \node[lab] at
+                                    (\i*0.7+0.25,-0.2) {\the\numexpr\i+1\relax};
+                                }
+                                \node[lab, align=center,
+                                    text=\col] at (1.05,-0.75)
+                                {\verdict};
+                        \end{scope}
+                    }
+                    \node[lab, rotate=90] at (-0.4,0.7) {écritures};
+                \node[lab] at (-0.4,-0.2) {n\oe{}ud};
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \begin{examplebox}{Exemple : mesures de capteurs}
+        \texttt{station\_id} cible les lectures d'une station. Y ajouter le jour
+        borne la taille des partitions, mais une lecture sur plusieurs jours
+        interrogera plusieurs partitions.
+    \end{examplebox}
+
+    \note{
+        Une clé monotone (date ou compteur) peut concentrer les écritures sur
+        la dernière partition. Une clé trop peu distincte (ville, catégorie)
+        risque de créer des partitions déséquilibrées. Une clé qui ne
+        correspond pas aux requêtes fréquentes oblige à interroger tout le
+        cluster.
+
+        Il n'existe pas de clé idéale indépendamment des requêtes. Évaluer les
+        cardinalités, la fréquence des accès et l'arrivée des nouvelles
+        données. Une bonne répartition de l'historique ne garantit pas une bonne
+        répartition des écritures futures.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Hachage cohérent et requêtes distribuées}
+%     \begin{itemize}
+%         \item Avec \texttt{hash(clé) modulo N}, l'ajout d'un nœud change le modulo et peut déplacer beaucoup de clés.
+%         \item Le \textbf{hachage cohérent} place les clés et les nœuds sur un anneau : l'ajout d'un nœud ne déplace qu'une partie des clés. Des nœuds virtuels améliorent l'équilibre.
+%         \item Une autre approche fixe un grand nombre de partitions logiques, puis déplace des partitions entières entre les nœuds.
+%         \item Une requête qui ne cible pas ses partitions devient un \textbf{scatter-gather} : plusieurs nœuds calculent, puis un coordinateur rassemble les résultats.
+%         \item Des tables dénormalisées, chacune adaptée à une requête, peuvent éviter ces parcours ; l'application doit alors maintenir leurs données cohérentes.
+%     \end{itemize}
+%
+%     \note{
+%         Le hachage cohérent limite le remaniement lors d'un changement de topologie,
+%         sans le supprimer complètement. Scatter-gather peut convenir à une analyse
+%         occasionnelle, mais coûte cher si tous les nœuds renvoient toutes leurs lignes.
+%         Il est préférable de filtrer et d'agréger localement avant de fusionner les résultats.
+%     }
+% \end{frame}
+
+\begin{frame}{Hachage cohérent}
+    \begin{columns}[c,onlytextwidth]
+        \begin{column}{.45\textwidth}
+            \centering
+            \begin{figure}[htb]
+                \resizebox{\textwidth}{!}{
+                    \begin{tikzpicture}[
+                            srv/.style={circle, draw=white, thick, minimum
+                                size=0.75cm, font=\small\bfseries, text=white},
+                            key/.style={circle, minimum size=0.22cm, inner
+                                sep=0pt},
+                        ]
+                        \draw[gray, thick] (0,0) circle (1.9);
+                        \draw[gray, ->] (110:2.35) arc (110:70:2.35);
+                        \node[font=\scriptsize, gray] at (90:2.55) {sens};
+
+                        % Keys go to the next node clockwise
+                        \foreach \a/\c in
+                            {150/customred, 180/customred, 270/customblue,
+                                300/customblue, 60/customgreen, 20/customgreen}
+                            { \node[key, fill=\c] at (\a:1.9) {}; }
+                            \node[srv, fill=customred] at (90:1.9) {A};
+                        \node[srv, fill=customblue] at (210:1.9) {B};
+                        \node[srv, fill=customgreen] at (330:1.9) {C};
+
+                        % A new node only takes the keys just before it
+                        \onslide<2->{
+                            \node[srv, fill=orange] at (0:1.9) {D};
+                            \foreach \a in {60, 20} {
+                                \node[key, fill=orange, draw=black] at (\a:1.9) {};
+                            }
+                        }
+                    \end{tikzpicture}
+                }
+            \end{figure}
+        \end{column}
+        \begin{column}{.53\textwidth}
+            \small
+            Clés et n\oe{}uds sont placés sur un \textbf{anneau} : chaque clé
+            appartient au n\oe{}ud suivant.
+
+            \vspace{0.3cm}
+            \onslide<2->{
+                Ajouter le n\oe{}ud \textbf{D} ne déplace que les clés situées
+                juste avant lui (\textcolor{orange}{\textbf{2 clés sur 6}}).
+
+                \vspace{0.3cm}
+                Avec \texttt{hash(clé) modulo N}, changer $N$ peut déplacer
+                presque toutes les clés.
+            }
+        \end{column}
+    \end{columns}
+
+    \note{
+        Le hachage cohérent limite le remaniement lors d'un changement de
+        topologie, sans le supprimer complètement. Des nœuds virtuels (chaque
+        nœud occupe plusieurs positions sur l'anneau) améliorent l'équilibre.
+
+        Une autre approche fixe un grand nombre de partitions logiques, puis
+        déplace des partitions entières entre les nœuds.
+    }
+\end{frame}
+
+\begin{frame}{Requêtes distribuées : \textit{scatter-gather}}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[seqbox, fill=lipstick!20, draw=lipstick] (co) at (4,2.4)
+                    {Coordinateur};
+                \foreach \i/\x in {1/0, 2/4, 3/8}
+                {
+                    \node[seqbox] (n\i) at (\x,0) {N\oe{}ud \i};
+                    \draw[seqmsg, gray] ([xshift=-2pt]co.south) -- node[left,
+                    font=\scriptsize, pos=0.5, xshift=-4pt]
+                    {\ifnum\i=1 requête\fi} ([xshift=-6pt]n\i.north);
+                }
+                \onslide<2->{
+                    \foreach \i in {1,2,3} {
+                        \draw[seqmsg, customgreen] ([xshift=6pt]n\i.north) --
+                        node[right, font=\scriptsize, pos=0.4, xshift=3pt]
+                        {\ifnum\i=3 résultat partiel\fi} ([xshift=2pt]co.south);
+                    }
+                }
+                \onslide<3->{
+                    \node[seqnote, anchor=west] at (co.east)
+                    {fusionne les résultats};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item Une requête qui ne cible pas ses partitions interroge \textbf{tous
+              les nœuds}.
+        \item<3-> Filtrer et agréger localement avant de fusionner limite le
+              coût.
+        \item<3-> Des tables dénormalisées, chacune adaptée à une requête,
+              évitent ces parcours ; l'application doit alors maintenir leurs
+              données cohérentes.
+    \end{itemize}
+
+    \note{
+        Scatter-gather peut convenir à une analyse occasionnelle, mais coûte
+        cher si tous les nœuds renvoient toutes leurs lignes.
+    }
+\end{frame}

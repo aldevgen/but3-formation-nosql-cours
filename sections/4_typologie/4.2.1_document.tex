@@ -1,6 +1,9 @@
-\begin{frame}[standout]
+\subsection{Bases de données orientées document}
 
-    Bases de données document
+\begin{frame}
+    <handout:0>[standout]
+
+    Bases de données orientées document
 
 \end{frame}
 
@@ -36,22 +39,23 @@
 
 \begin{frame}{Bases de données document}
     \begin{figure}[htb]
-        \centering
-        \begin{tikzpicture}
-            \node[minimum width=3cm, minimum height=2cm] at (0, 0)
-                {\includesvg[height=1cm]{img/db/mongodb.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, 0)
-                {\includesvg[height=1cm]{img/db/couchdb.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -2)
-                {\includesvg[height=0.7cm]{img/db/couchbase.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (4, -2)
-                {\includesvg[height=0.6cm]{img/db/ravendb.svg}};
-            \node[minimum width=3cm, minimum height=2cm] at (0, -4)
-                {\includesvg[height=1.3cm]{img/db/aws-documentdb.svg}};
-            \node[minimum width=3cm,
-                    minimum height=1cm,label=below:Firestore] at (4,
-                -4) {\includesvg[height=1cm]{img/db/firestore.svg}};
-        \end{tikzpicture}
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[minimum width=3cm, minimum height=2cm] at (0, 0)
+                    {\includesvg[height=1cm]{img/db/mongodb.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, 0)
+                    {\includesvg[height=1cm]{img/db/couchdb.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (8, 0)
+                    {\includesvg[height=0.7cm]{img/db/couchbase.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (0, -2.5)
+                    {\includesvg[height=0.6cm]{img/db/ravendb.svg}};
+                \node[minimum width=3cm, minimum height=2cm] at (4, -2.5)
+                    {\includesvg[height=1.3cm]{img/db/aws-documentdb.svg}};
+                \node[minimum width=3cm,
+                        minimum height=1cm,label=below:Firestore] at (8,
+                    -2.5) {\includesvg[height=1cm]{img/db/firestore.svg}};
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -167,15 +171,77 @@ technology is given the inverse task of planting an idea into the mind of a CEO.
         \includegraphics[width=0.6\textwidth]{img/document-structure-data.png}
     \end{figure}
 
-    cf https://firebase.google.com/docs/firestore/data-model?hl=en
+    Source :
+    \href{https://firebase.google.com/docs/firestore/data-model?hl=en}{Documentation
+        Firestore}
 
 \end{frame}
 
 \begin{frame}{Comment fonctionnent les bases de données document ?}
 
-    \begin{figure}
-        \centering
-        \includegraphics[width=0.8\textwidth]{img/json-document-database.png}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    niveau/.style={font=\scriptsize\bfseries, anchor=north
+                        west},
+                    ligne/.style={font=\scriptsize\ttfamily, anchor=west, inner
+                        sep=1pt},
+                    sql/.style={font=\scriptsize, anchor=west, text=customblue},
+                    renvoi/.style={gray, dashed},
+                ]
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-0.1,0.7) rectangle (10.4,-5.6);
+
+                % Nested levels
+                \draw[gray, fill=gray!6, rounded corners]
+                    (0,0) rectangle (7.8,-5.4);
+                \node[niveau, text=gray] at (0.05,-0.02) {Instance (serveur)};
+                \draw[lipstick, fill=lipstick!6, rounded corners]
+                    (0.25,-0.5) rectangle (7.55,-5.15);
+                \node[niveau, text=lipstick] at (0.3,-0.52)
+                    {Base : \texttt{cinema}};
+                \draw[customgreen, fill=customgreen!8, rounded corners]
+                    (0.5,-1.0) rectangle (7.3,-4.9);
+                \node[niveau, text=customgreen] at (0.55,-1.02)
+                    {Collection : \texttt{films}};
+
+                % Two documents of the collection
+                \foreach \x/\id/\title/\year/\rating/\last in {
+                    0.75/1/Mamma Mia!/2008/6.4/{cast: \{ ... \}},
+                    4.05/2/Inception/2010/8.8/{genres: [ ... ]}} {
+                    \draw[gray, fill=white, rounded corners] (\x,-1.5) rectangle
+                    (\x+3,-4.6); \node[niveau, text=gray] at (\x+0.05,-1.52)
+                    {Document}; \node[ligne] at (\x+0.1,-2.15) {\{ \_id: \id,};
+                    \node[ligne] at (\x+0.1,-2.6) {\ \ title: "\title",};
+                    \node[ligne] at (\x+0.1,-3.05) {\ \ year: \year,};
+                    \node[ligne] at (\x+0.1,-3.5) {\ \ rating: \rating,};
+                    \node[ligne] at (\x+0.1,-3.95) {\ \ \last\ \}};
+                }
+
+                % One field
+                \onslide<2->{
+                    \draw[orange, very thick, rounded corners] (4.1,-2.83)
+                    rectangle (6.1,-3.27);
+                    \node[font=\scriptsize\bfseries, text=orange, anchor=west]
+                    at (6.15,-3.05) {champ};
+                    \node[font=\scriptsize, text=gray, align=center] at
+                    (3.9,-4.75) {les documents n'ont pas forcément les mêmes
+                        champs};
+                }
+
+                % SQL equivalent of each level
+                \onslide<3->{
+                    \node[font=\scriptsize\bfseries, text=customblue,
+                        anchor=west] at (8.2,0.4) {En SQL};
+                    \foreach \y/\from/\label in {-0.25/7.8/serveur,
+                        -0.75/7.55/base de données, -1.25/7.3/table,
+                        -1.75/7.05/ligne, -3.05/7.05/colonne} {
+                        \draw[renvoi] (\from,\y) -- (8.15,\y);
+                        \node[sql] at (8.2,\y) {$\approx$ \label};
+                    }
+                }
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -187,13 +253,99 @@ technology is given the inverse task of planting an idea into the mind of a CEO.
 
 \end{frame}
 
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Comment fonctionnent les bases de données document ?}
+%
+%     %    \textbf{TODO : remplacer l'image par un filtrage sur les données de l'exemple JSON de l'exemple précédent.}
+%
+%     \begin{figure}
+%         \centering
+%         \includegraphics[width=0.8\textwidth]{img/json-database-query.png}
+%     \end{figure}
+%
+%     \note{
+%         Cette slide sert à introduire le filtrage sur les champs internes. Une
+%         base document permet de rechercher dans la structure JSON, contrairement
+%         à un simple stockage opaque clé-valeur. Signaler que les performances
+%         dépendent des index et de la sélectivité des critères.
+%     }
+%
+% \end{frame}
+
 \begin{frame}{Comment fonctionnent les bases de données document ?}
 
-    %    \textbf{TODO : remplacer l'image par un filtrage sur les données de l'exemple JSON de l'exemple précédent.}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    q/.style={font=\ttfamily, inner sep=0pt, anchor=base west},
+                    part/.style={font=\scriptsize, text=lipstick},
+                    ligne/.style={font=\scriptsize\ttfamily, anchor=west, inner
+                        sep=1pt},
+                ]
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-0.1,0.6) rectangle (11.2,-5.3);
 
-    \begin{figure}
-        \centering
-        \includegraphics[width=0.8\textwidth]{img/json-database-query.png}
+                % The query, piece by piece
+                \node[q] (q1) at (0.6,0) {db.};
+                \node[q] (q2) at (q1.base east) {films};
+                \node[q] (q3) at (q2.base east) {.find(\{\hphantom{0}};
+                \node[q] (q4) at (q3.base east) {year};
+                \node[q] (q5) at (q4.base east) {:\hphantom{0}\{\hphantom{0}};
+                \node[q] (q6) at (q5.base east) {\$gt};
+                \node[q] (q7) at (q6.base east) {:\hphantom{0}};
+                \node[q] (q8) at (q7.base east) {2009};
+                \node[q] (q9) at (q8.base east) {\hphantom{0}\}\hphantom{0}\})};
+                \foreach \n/\dy/\label in
+                {q2/0.55/collection, q3/0.95/commande, q4/0.55/champ,
+                    q6/0.95/{opérateur ($>$)}, q8/0.55/valeur}
+                {
+                    \draw[lipstick] ([yshift=-2pt]\n.south west) --
+                    ([yshift=-2pt]\n.south east); \draw[lipstick]
+                    ([yshift=-2pt]\n.south) -- ++(0,-\dy+0.2) node[part, below,
+                    inner sep=1pt] {\label};
+                }
+
+                % The collection
+                \onslide<2->{
+                    \draw[customgreen, fill=customgreen!8, rounded corners]
+                    (0,-1.55) rectangle (6.95,-4.6);
+                    \node[font=\scriptsize\bfseries, text=customgreen,
+                        anchor=north west] at (0.05,-1.57) {Collection :
+                        \texttt{films}};
+                    \foreach \d/\x/\title/\year/\rating in {
+                        m/0.15/Mamma Mia!/2008/6.4,
+                        i/3.6/Inception/2010/8.8} {
+                        \draw[gray, fill=white, rounded corners] (\x,-2.1)
+                        rectangle (\x+3.2,-3.9);
+                        \node[ligne] at (\x+0.1,-2.45) {\{ title:
+                            "\title",};
+                        \node[ligne] at (\x+0.1,-3.0) {\ \ year: \year,};
+                        \node[ligne] at (\x+0.1,-3.55) {\ \ rating: \rating\
+                                \}};
+                        \coordinate (\d) at (\x+1.6,-3.9);
+                    }
+                }
+
+                % Filter: only Inception has year > 2009
+                \onslide<3->{
+                    \fill[white, opacity=0.7] (0.15,-2.1) rectangle
+                    (3.35,-3.9);
+                    \node[text=customred, font=\scriptsize] at (m) [below]
+                    {2008 $\leq$ 2009 : écarté};
+                    \node[text=customgreen, font=\scriptsize] at (i) [below]
+                    {2010 $>$ 2009 : retenu};
+                    \draw[orange, very thick, rounded corners] (3.65,-2.8)
+                    rectangle (5.45,-3.2);
+                    \draw[seqmsg, customgreen, very thick] (7,-3) --
+                    node[above, font=\scriptsize] {résultat} (7.9,-3);
+                    \draw[customgreen, very thick, fill=white, rounded corners]
+                    (7.95,-2.1) rectangle (11.15,-3.9);
+                    \node[ligne] at (8.05,-2.45) {\{ title: "Inception",};
+                    \node[ligne] at (8.05,-3.0) {\ \ year: 2010,};
+                    \node[ligne] at (8.05,-3.55) {\ \ rating: 8.8 \}};
+                }
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -259,11 +411,10 @@ technology is given the inverse task of planting an idea into the mind of a CEO.
     \prosbox{
         \textbf{Avantages}
         \begin{itemize}
-            \item Grande flexibilité dans le schéma, chaque document peut avoir
-                  une structure différente.
-            \item Bonne gestion des données hiérarchiques ou imbriquées.
-            \item Scalabilité horizontale facile grâce à la partition des
-                  documents.
+            \item Schéma flexible : chaque document peut avoir une structure
+                  différente.
+            \item Un objet et ses données imbriquées se lisent en une requête.
+            \item Requêtes riches sur le contenu (index, agrégations).
         \end{itemize}
     }
     \vfill
@@ -271,10 +422,9 @@ technology is given the inverse task of planting an idea into the mind of a CEO.
     \consbox{
         \textbf{Inconvénients}
         \begin{itemize}
-            \item Performances limitées pour des requêtes complexes ou des
-                  jointures entre documents.
-            \item Les mises à jour simultanées de documents imbriqués peuvent
-                  être plus complexes à gérer.
+            \item Jointures limitées ou coûteuses : on dénormalise.
+            \item Données dupliquées à mettre à jour à plusieurs endroits.
+            \item Sans validation, risque de documents incohérents.
         \end{itemize}
     }
     \vfill

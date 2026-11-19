@@ -1,0 +1,66 @@
+\begin{frame}{Qu'est-ce qu'un système distribué ?}
+
+    \begin{columns}[onlytextwidth]% align columns
+        \begin{column}{.65\textwidth}
+            \begin{definitionbox}
+                Un système distribué est un ensemble de \textbf{machines
+                indépendantes} qui sont \textbf{interconnectées} qui
+                apparaissent aux yeux de l'utilisateur comme un système unique
+                et cohérent, tout en \textbf{communiquant ensemble} via le
+                réseau.
+            \end{definitionbox}
+        \end{column}%
+        \hfill%
+        \begin{column}{.4\textwidth}
+            \begin{figure}[htb]
+                \centering
+                \resizebox{0.8\textwidth}{!}{
+                    \includegraphics[width=\textwidth]{img/distributed-system.png}
+                }
+            \end{figure}
+        \end{column}%
+    \end{columns}
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Pourquoi distribuer ?}
+%
+%     \begin{itemize}
+%         \item \textbf{Scalabilité} : répartir la charge sur plusieurs machines
+%               pour dépasser les limites d'une seule
+%         \item \textbf{Disponibilité} : tolérer la panne d'un nœud sans arrêter
+%               le service
+%         \item \textbf{Latence} : rapprocher les données/calculs des utilisateurs
+%               géographiquement
+%         \item \textbf{Coût} : utiliser du matériel standard plutôt qu'une
+%               machine surpuissante unique
+%     \end{itemize}
+% \end{frame}
+
+\begin{frame}{Pourquoi distribuer ?}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    icon/.style={inner sep=0pt},
+                    why/.style={text width=4.4cm, align=center, font=\small},
+                ]
+                \foreach \x/\y/\img/\title/\text in
+                {
+                    0/0/scale/Scalabilité/{répartir la charge pour dépasser les
+                        limites d'une machine},
+                    5.5/0/server/Disponibilité/{tolérer la panne d'un n\oe{}ud
+                        sans arrêter le service},
+                    0/-3.2/latency/Latence/{rapprocher les données des
+                        utilisateur$\cdot$ices},
+                    5.5/-3.2/cost/Coût/{du matériel standard plutôt qu'une
+                        machine surpuissante}}
+                {
+                    \node[icon] at (\x,\y)
+                    {\includegraphics[height=1.3cm]{img/icon/\img.png}};
+                    \node[why] at (\x,\y-1.35) {\textbf{\title}\\\text};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}

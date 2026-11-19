@@ -101,18 +101,18 @@
     corners=\cornerradius]-- (ne1|-ne2) -- (ne2); \foreach \k in {1,...,\nline}
     {
         \draw [-, line width = \lwidth, line cap=round, draw=gray]
-        ($(nw| - se) + (\iconmargin,\iconmargin) + (0,{(\k - 1)/(\nline - 1) * (\h - \iconmargin - \topmargin)})$)
-        -- ++ ($(\w,0) - 2 * (\iconmargin,0)$);
+        ($(nw) + (0,-\h) + (\iconmargin,\iconmargin) + (0,{(\k - 1)/(\nline - 1) * (\h - \iconmargin - \topmargin)})$)
+        -- ++ ($(\w,0) - (2 * \iconmargin,0)$);
     }
     \end{tikzpicture}
 }
 
 % Define a reusable node for a stack of files
-\newcommand{\filechunck}{
+\newcommand{\filepartition}{
     \begin{tikzpicture} \def\corner{0.15in} \def\cornerradius{0.02in}
     \def\lwidth{0.02in} \def\h{1.1in} \def\w{0.85in} \def\nline{10}
     \def\iconmargin{0.1in} \def\topmargin{0.3in} \foreach[count=\i] \filename in
-    {Chunck 5, Chunck 4, Chunck 3, Chunck 2, Chunck 1}
+    {Partition 5, Partition 4, Partition 3, Partition 2, Partition 1}
     {
         \coordinate (nw) at ($(-0.05in * \i,-0.15in * \i)$); \coordinate (ne0)
         at ($(nw) + (\w, 0)$); \coordinate (ne1) at ($(ne0) - (\corner, 0)$);
@@ -122,11 +122,11 @@
         -- (ne2) [rounded corners=\cornerradius]--(se) -- (nw|-se) -- cycle;
         \draw [-, line width = \lwidth, draw=gray] (ne1) [rounded
         corners=\cornerradius]-- (ne1|-ne2) -- (ne2); \node [anchor=north west]
-        at (nw) {\scriptsize \tt \filename}; \foreach \k in {1,...,\nline}
+        at (nw) {\scriptsize \ttfamily \filename}; \foreach \k in {1,...,\nline}
         {
             \draw [-, line width = \lwidth, line cap=round, draw=gray]
-            ($(nw| - se) + (\iconmargin,\iconmargin) + (0,{(\k - 1)/(\nline - 1) * (\h - \iconmargin - \topmargin)})$)
-            -- ++ ($(\w,0) - 2 * (\iconmargin,0)$);
+            ($(nw) + (0,-\h) + (\iconmargin,\iconmargin) + (0,{(\k - 1)/(\nline - 1) * (\h - \iconmargin - \topmargin)})$)
+            -- ++ ($(\w,0) - (2 * \iconmargin,0)$);
         }
     }
     \end{tikzpicture}
@@ -196,3 +196,67 @@
         -- (\pgfkeysvalueof{/pgf/pattern keys/size},0);
     },
 }
+
+% Fill-in version of a partitioning example (student handout):
+% \partitionexercise[remark under the table]{question}{tabular}
+\newcommand{\partitionexercise}[3][]{%
+    \begin{figure}[htb]
+    \resizebox{\textwidth}{!}{%
+        \begin{tikzpicture}
+        \node at (-1,0) (users) {#3};
+        \node[below=of users, text width=10cm, align=center] {#1};
+        \foreach \i/\y/\c in {1/3/customred, 2/0/customblue, 3/-3/customgreen}
+        {
+            \node[
+                database, ultra thick, database radius=1cm,
+                database segment height=0.5cm,
+                database top segment={draw=black,fill=\c},
+                database middle segment={draw=black,fill=\c},
+                database bottom segment={draw=black,fill=\c}, scale=0.8
+            ]
+            at (5,\y) (shard\i) {};
+            \node[below=0pt of shard\i] {N\oe{}ud \i};
+            \node[right=of shard\i, xshift=0.1cm, font=\Large\bfseries]
+            {ID : \makebox[5cm]{\dotfill}};
+        }
+        \node[above=of shard1, text width=12cm, xshift=-1cm, yshift=-0.3cm,
+            align=center] {#2};
+        \end{tikzpicture}
+    }
+    \end{figure}
+}
+
+% Replication diagram: a partition, its replica, and the copy between them.
+% Defined here because a # inside a frame body breaks the compilation.
+\tikzset{
+    partition/.style={draw=#1, fill=#1, text=white, thick, minimum width=2.6cm,
+        minimum height=0.75cm, font=\bfseries},
+    replique/.style={draw=#1, fill=#1!20, dashed, thick, minimum width=2.6cm,
+        minimum height=0.75cm},
+    copie/.style={->, thick, draw=#1, rounded corners},
+}
+
+% Sequence diagrams: participants with a dashed lifeline, messages between them.
+% y coordinates are positive and go downwards from the participants' boxes.
+\newcommand{\seqdepth}{5}
+\tikzset{
+    seqbox/.style={draw=gray, fill=gray!8, rounded corners, minimum width=2.2cm,
+        minimum height=0.7cm, align=center, font=\small},
+    seqmsg/.style={->, thick},
+    seqnote/.style={draw=gray, fill=white, rounded corners, font=\scriptsize,
+        align=center, inner sep=2pt},
+    seqpos/.store in=\seqpos,
+    seqpos=0.5,
+}
+% \seqparticipant[box options]{x}{label}
+\newcommand{\seqparticipant}[3][]{%
+    \node[seqbox, #1] at (#2,0) {#3};
+    \draw[gray, dashed] (#2,-0.35) -- (#2,-\seqdepth);
+}
+% \seqmsg[arrow options, seqpos=label position]{from x}{to x}{y}{label}
+\newcommand{\seqmsg}[5][]{%
+    \draw[seqmsg, #1] (#2,-#4) -- node[pos=\seqpos, above, font=\scriptsize,
+    inner sep=1pt] {#5} (#3,-#4);
+}
+% \seqnote[options]{x}{y}{text}: a note on a lifeline
+\newcommand{\seqnote}[4][]{\node[seqnote, #1] at (#2,-#3) {#4};}

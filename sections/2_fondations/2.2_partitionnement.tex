@@ -1,0 +1,590 @@
+\subsection{Partitionnement}
+
+\begin{frame}{Qu'est-ce que le partitionnement ?}
+
+    \begin{definitionbox}
+        Le \textbf{partitionnement} (ou \textit{partitioning} en anglais)
+        consiste à découper un jeu de données en \textbf{partitions}
+        (sous-ensembles disjoints), selon la valeur d'une \textbf{clé de
+        partitionnement}.
+    \end{definitionbox}
+
+    \begin{figure}[htb]
+        \begin{tikzpicture}
+            \node[anchor=south west,scale=0.6,label=below:Data] (singlefile)
+                {\singlefile};
+
+            \node[anchor=south west,scale=0.6,right=of singlefile,xshift=3cm,yshift=-0.5cm]
+                (filepartition) {\filepartition};
+
+            \draw [->, thick, draw=gray] ([yshift=-0.3cm]singlefile.east)
+                -- node [above] {Partitionnement} (filepartition.west);
+        \end{tikzpicture}
+    \end{figure}
+
+    \note{
+        Exemples de clés de partitionnement : une date, un identifiant, une
+        région\dots{} Chaque ligne appartient à une seule partition.
+
+        \vspace{0.5cm}
+
+        Objectif : ne lire que les morceaux utiles à une requête au lieu de
+        parcourir toutes les données (\textit{partition pruning}).
+    }
+
+\end{frame}
+
+\begin{frame}
+    <handout:0>[standout]
+
+    Partitionnement ou sharding ?
+
+\end{frame}
+
+% Même échelle pour les schémas des slides Partitionnement et Sharding
+\newcommand{\dbfigscale}{0.45}
+
+\begin{frame}{Partitionnement}
+
+    \begin{columns}[t,onlytextwidth]
+        \begin{column}{.45\textwidth}
+            \centering
+            \begin{definitionbox}
+                \raggedright
+                Le \textbf{partitionnement} découpe les données en partitions,
+                qui peuvent rester sur un \textbf{même serveur}.
+            \end{definitionbox}
+        \end{column}
+        \hfill
+        \begin{column}{.53\textwidth}
+            \begin{figure}[htb]
+                \scalebox{\dbfigscale}{
+                    \begin{tikzpicture}
+                        \Large
+                        % Styles
+                        \tikzstyle{db} = [shape border rotate=90, draw, thick, aspect=2, minimum height=8cm, minimum width=6cm, cylinder body fill=lightblue, cylinder end fill=lightgray]
+                        \tikzstyle{table cell} = [font=\scriptsize, draw=none]
+
+                        % Partitioning DB
+                        \node[db, cylinder, fill=lightgray, text centered,
+                                label=below:{\Large Database}]
+                            (partitioning) at (0,0) {};
+
+                        % Partitioning table
+                        \node[anchor=center,yshift=1.5cm] at (partitioning)
+                            (part1)
+                            {
+                                \begin{tabular}{|c|c|}
+                                    \hline
+                                    ID &   Name   \\
+                                    \hline
+                                    1  &  Nadia   \\
+                                    \hline
+                                    2  &   Karl   \\
+                                    \hline
+                                    3  & Mathilde \\
+                                    \hline
+                                \end{tabular}
+                            };
+
+                        \node[anchor=center,below=of part1,yshift=1cm] (part2)
+                            {
+                                \begin{tabular}{|c|c|}
+                                    \hline
+                                    ID &  Name  \\
+                                    \hline
+                                    4  & Joshua \\
+                                    \hline
+                                    5  & Elodie \\
+                                    \hline
+                                    6  & Jesse  \\
+                                    \hline
+                                \end{tabular}
+                            };
+
+                        \visible<2->{
+                            \node[below=of partitioning, yshift=4cm] (fire) {\includegraphics[width=.4\textwidth]{img/icon/fire.png}};
+                        }
+                    \end{tikzpicture}
+                }
+            \end{figure}
+
+        \end{column}
+    \end{columns}
+
+    \note{
+        Imaginons que le serveur prenne feu, le partitionnement ne permet pas de
+        récupérer les données (perte totale).
+    }
+
+\end{frame}
+
+\begin{frame}{Sharding}
+
+    \begin{columns}[t,onlytextwidth]
+        \begin{column}{.45\textwidth}
+            \centering
+            \begin{definitionbox}
+                \raggedright
+                Le \textbf{sharding} est un partitionnement dont les partitions
+                (\textit{shards}) sont réparties sur \textbf{plusieurs
+                n\oe{}uds} d'un cluster.
+            \end{definitionbox}
+        \end{column}
+        \hfill
+        \begin{column}{.53\textwidth}
+            \begin{figure}[htb]
+                \scalebox{\dbfigscale}{
+                    \begin{tikzpicture}
+                        \Large
+                        % Styles
+                        \tikzstyle{db} = [shape border rotate=90, draw, thick, aspect=2, minimum height=8cm, minimum width=6cm, cylinder body fill=lightblue, cylinder end fill=lightgray]
+                        \tikzstyle{table cell} = [font=\scriptsize, draw=none]
+
+                        % Sharding DB
+                        \node[db, cylinder, text centered,
+                                label=below:{\Large Shard 1}, fill=lightpurple]
+                            (shard1) at (0,0) {};
+                        \node[db, cylinder, text centered,
+                                label=below:{\Large Shard 2}, fill=lightpurple,
+                                right=of shard1]
+                            (shard2) {};
+
+                        % Sharding tables
+                        \node[anchor=center] at (shard1)
+                            {
+                                \begin{tabular}{|c|c|}
+                                    \hline
+                                    ID &   Name   \\
+                                    \hline
+                                    1  &  Nadia   \\
+                                    \hline
+                                    2  &   Karl   \\
+                                    \hline
+                                    3  & Mathilde \\
+                                    \hline
+                                \end{tabular}
+                            };
+
+                        \node[anchor=center] at (shard2)
+                            {
+                                \begin{tabular}{|c|c|}
+                                    \hline
+                                    ID &  Name  \\
+                                    \hline
+                                    4  & Joshua \\
+                                    \hline
+                                    5  & Elodie \\
+                                    \hline
+                                    6  & Jesse  \\
+                                    \hline
+                                \end{tabular}
+                            };
+
+                        \visible<2->{
+                            \node[below=of shard1, yshift=6cm] (fire) {\includegraphics[width=.4\textwidth]{img/icon/fire.png}};
+                        }
+                    \end{tikzpicture}
+                }
+            \end{figure}
+
+        \end{column}
+    \end{columns}
+
+    \note{
+        Tout sharding est un partitionnement, mais pas l'inverse : le sharding
+        est ce qui permet la scalabilité horizontale. Dans un système
+        distribué, « partitionnement » désigne souvent le sharding (voir la
+        partie disponibilité).
+
+        \vspace{0.5cm}
+
+        Imaginons que le serveur prenne feu, le sharding permet de conserver les
+        données sur les autres nœuds (perte partielle).
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Partitionnement horizontal ou vertical ?}
+%     \begin{columns}[T,onlytextwidth]
+%         \begin{column}{.48\textwidth}
+%             \textbf{Horizontal}
+%             \begin{itemize}
+%                 \item Répartit les \textbf{lignes} selon une clé.
+%                 \item Toutes les partitions ont les mêmes colonnes.
+%                 \item Vise la répartition du volume et de la charge : c'est le principe du sharding.
+%             \end{itemize}
+%         \end{column}
+%         \begin{column}{.48\textwidth}
+%             \textbf{Vertical}
+%             \begin{itemize}
+%                 \item Sépare les \textbf{colonnes} en groupes.
+%                 \item Accélère les lectures, car seules les colonnes utiles sont lues.
+%                 \item Lire une ligne complète demande de réunir plusieurs partitions.
+%             \end{itemize}
+%         \end{column}
+%     \end{columns}
+%
+%     \note{
+%         Le partitionnement vertical convient aux requêtes analytiques qui lisent
+%         peu de colonnes. Il peut créer des déséquilibres de charge si les colonnes
+%         ne sont pas réparties uniformément entre les nœuds. Les stratégies qui
+%         suivent concernent le partitionnement horizontal.
+%     }
+% \end{frame}
+
+\begin{frame}{Partitionnement horizontal ou vertical ?}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    c/.style={draw=white, minimum width=0.95cm, minimum
+                        height=0.5cm, font=\scriptsize, inner sep=1pt},
+                    head/.style={c, fill=gray!40, font=\scriptsize\bfseries},
+                    p1/.style={c, fill=customred!30},
+                    p2/.style={c, fill=customblue!30},
+                ]
+                % Horizontal: rows are split
+                \node[font=\small\bfseries] at (1.9,0.8) {Horizontal};
+                \foreach \col/\name in {0/ID, 1/Nom, 2/Ville, 3/Âge}
+                    {
+                        \node[head] at (\col*0.95+0.475,0.25) {\name}; \foreach
+                        \row in {1,2}
+                        {\node[p1] at (\col*0.95+0.475,0.25-\row*0.5) {};}
+                        \foreach \row in {3,4}
+                        {\node[p2] at (\col*0.95+0.475,0.25-\row*0.5) {};}
+                    }
+                    \draw[customred, very thick, dashed] (-0.2,-1.0)
+                    -- (4,-1.0);
+                \node[font=\scriptsize, text=customred, anchor=west] at (4,-0.5)
+                    {n\oe{}ud 1};
+                \node[font=\scriptsize, text=customblue,
+                        anchor=west] at (4,-1.5)
+                    {n\oe{}ud 2};
+
+                % Vertical: columns are split
+                \onslide<2->{
+                    \begin{scope}[xshift=6.3cm]
+                        \node[font=\small\bfseries] at (1.9,0.8) {Vertical};
+                        \foreach \col/\name/\p in {0/ID/p1, 1/Nom/p1, 2/Ville/p2,
+                            3/Âge/p2} {
+                            \node[head] at (\col*0.95+0.475,0.25) {\name};
+                            \foreach \row in {1,...,4} {\node[\p] at
+                                (\col*0.95+0.475,0.25-\row*0.5) {};}
+                        }
+                        \draw[customred, very thick, dashed] (1.9,0.55) --
+                        (1.9,-1.95);
+                        \node[font=\scriptsize, text=customred] at (0.95,-2.2)
+                        {n\oe{}ud 1};
+                        \node[font=\scriptsize, text=customblue] at (2.85,-2.2)
+                        {n\oe{}ud 2};
+                    \end{scope}
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{.48\textwidth}
+            \begin{itemize}
+                \item Répartit les \textbf{lignes} selon une clé ; mêmes
+                      colonnes partout.
+                \item Répartit le volume et la charge : c'est le
+                      \textbf{sharding}.
+            \end{itemize}
+        \end{column}
+        \begin{column}{.48\textwidth}
+            \onslide<2->{
+                \begin{itemize}
+                    \item Sépare les \textbf{colonnes} en groupes.
+                    \item Lectures rapides des seules colonnes utiles, mais une
+                          ligne complète réunit plusieurs partitions.
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
+
+    \note{
+        Le partitionnement vertical convient aux requêtes analytiques qui lisent
+        peu de colonnes. Il peut créer des déséquilibres de charge si les
+        colonnes ne sont pas réparties uniformément entre les nœuds. Les
+        stratégies qui suivent concernent le partitionnement horizontal.
+    }
+\end{frame}
+
+\ifstudenthandout\else
+\begin{frame}
+    <1-2>{Étude de cas}
+
+    \note{
+        \textbf{Pas de clustering, pas de partitionnement} : les lignes sont
+        stockées dans l'ordre d'insertion.
+
+        \vspace{0.5cm}
+
+        Pour obtenir les mesures de Brest, il faut parcourir les 16 lignes
+        (\textit{full scan}), alors que seules 4 nous intéressent.
+    }
+
+    \begin{table}
+        \resizebox{0.7\textwidth}{!}{%
+            \begin{tabular}{|c|c|c|c|c|}
+                \hline
+                          \textbf{ID}           & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                \hline
+                \rowcolorfrom{2}{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &       88 \%       \\
+                \rowcolorfrom{2}{palegreen}  14 &  2026-01-08   &    Marseille     &   Thermomètre    &  11,3 $^ \circ$C  \\
+                \rowcolorfrom{2}{paleorange}  4 &  2026-01-05   &       Lyon       &    Hygromètre    &       76 \%       \\
+                \rowcolorfrom{2}{paleviolet}  1 &  2026-01-05   &      Paris       &   Thermomètre    &  6,2 $^ \circ$C   \\
+                \rowcolorfrom{2}{palegreen}  11 &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                \rowcolorfrom{2}{paleblue}    3 &  2026-01-05   &      Brest       &    Anémomètre    &      58 km/h      \\
+                \rowcolorfrom{2}{paleblue}    8 &  2026-01-06   &      Brest       &   Pluviomètre    &      18,2 mm      \\
+                \rowcolorfrom{2}{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &      25 km/h      \\
+                \rowcolorfrom{2}{paleviolet}  6 &  2026-01-06   &      Paris       &   Thermomètre    &  4,8 $^ \circ$C   \\
+                \rowcolorfrom{2}{paleblue}   13 &  2026-01-08   &      Brest       &    Hygromètre    &       94 \%       \\
+                \rowcolorfrom{2}{paleorange}  9 &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                \rowcolorfrom{2}{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &      42 km/h      \\
+                \rowcolorfrom{2}{paleviolet} 12 &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                \rowcolorfrom{2}{paleblue}    2 &  2026-01-05   &      Brest       &   Pluviomètre    &      12,8 mm      \\
+                \rowcolorfrom{2}{paleviolet} 16 &  2026-01-08   &      Paris       &   Thermomètre    &  3,9 $^ \circ$C   \\
+                \rowcolorfrom{2}{paleorange} 10 &  2026-01-08   &       Lyon       &   Thermomètre    &  1,3 $^ \circ$C   \\
+                \hline
+            \end{tabular}
+        }
+    \end{table}
+\end{frame}
+
+\fi
+
+\begin{frame}{Fonctionnement du clustering}
+    \begin{figure}[htb]
+        \centering
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                % Pas de clustering
+                \node[label=below:{\large\bfseries Pas de clustering}]
+                    (no-clustering) at (0,0)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                            \hline
+                            \rowcolor{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &       88 \%       \\
+                            \rowcolor{palegreen}  14 &  2026-01-08   &    Marseille     &   Thermomètre    &  11,3 $^ \circ$C  \\
+                            \rowcolor{paleorange}  4 &  2026-01-05   &       Lyon       &    Hygromètre    &       76 \%       \\
+                            \rowcolor{paleviolet}  1 &  2026-01-05   &      Paris       &   Thermomètre    &  6,2 $^ \circ$C   \\
+                            \rowcolor{palegreen}  11 &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                            \rowcolor{paleblue}    3 &  2026-01-05   &      Brest       &    Anémomètre    &      58 km/h      \\
+                            \rowcolor{paleblue}    8 &  2026-01-06   &      Brest       &   Pluviomètre    &      18,2 mm      \\
+                            \rowcolor{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &      25 km/h      \\
+                            \rowcolor{paleviolet}  6 &  2026-01-06   &      Paris       &   Thermomètre    &  4,8 $^ \circ$C   \\
+                            \rowcolor{paleblue}   13 &  2026-01-08   &      Brest       &    Hygromètre    &       94 \%       \\
+                            \rowcolor{paleorange}  9 &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                            \rowcolor{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &      42 km/h      \\
+                            \rowcolor{paleviolet} 12 &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                            \rowcolor{paleblue}    2 &  2026-01-05   &      Brest       &   Pluviomètre    &      12,8 mm      \\
+                            \rowcolor{paleviolet} 16 &  2026-01-08   &      Paris       &   Thermomètre    &  3,9 $^ \circ$C   \\
+                            \rowcolor{paleorange} 10 &  2026-01-08   &       Lyon       &   Thermomètre    &  1,3 $^ \circ$C   \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                % Clustering par station
+                \onslide<2->{\node[right=of no-clustering, xshift=0.8cm, label=below:{\large\bfseries Clustering par station}] (cluster-station)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                            \hline
+                            \rowcolor{paleblue}    3 &  2026-01-05   &      Brest       &    Anémomètre    &      58 km/h      \\
+                            \rowcolor{paleblue}   13 &  2026-01-08   &      Brest       &    Hygromètre    &       94 \%       \\
+                            \rowcolor{paleblue}    8 &  2026-01-06   &      Brest       &   Pluviomètre    &      18,2 mm      \\
+                            \rowcolor{paleblue}    2 &  2026-01-05   &      Brest       &   Pluviomètre    &      12,8 mm      \\
+                            \hline
+                            \rowcolor{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &      25 km/h      \\
+                            \rowcolor{paleorange}  9 &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                            \rowcolor{paleorange}  4 &  2026-01-05   &       Lyon       &    Hygromètre    &       76 \%       \\
+                            \rowcolor{paleorange} 10 &  2026-01-08   &       Lyon       &   Thermomètre    &  1,3 $^ \circ$C   \\
+                            \hline
+                            \rowcolor{palegreen}  11 &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                            \rowcolor{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &      42 km/h      \\
+                            \rowcolor{palegreen}  14 &  2026-01-08   &    Marseille     &   Thermomètre    &  11,3 $^ \circ$C  \\
+                            \hline
+                            \rowcolor{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &       88 \%       \\
+                            \rowcolor{paleviolet}  1 &  2026-01-05   &      Paris       &   Thermomètre    &  6,2 $^ \circ$C   \\
+                            \rowcolor{paleviolet} 16 &  2026-01-08   &      Paris       &   Thermomètre    &  3,9 $^ \circ$C   \\
+                            \rowcolor{paleviolet} 12 &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                            \rowcolor{paleviolet}  6 &  2026-01-06   &      Paris       &   Thermomètre    &  4,8 $^ \circ$C   \\
+                            \hline
+                        \end{tabular}
+                    };}
+
+                % Clustering par station et par capteur
+                \onslide<3>{\node[right=of cluster-station,  xshift=0.8cm, label=below:{\large\bfseries Clustering par station et par capteur}] (cluster-station-sensor)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                                 \textbf{ID}                      & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                            \hline
+                                          \rowcolor{paleblue}    3                &  2026-01-05   &      Brest       &    Anémomètre    &      58 km/h      \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleblue}   13  &  2026-01-08   &      Brest       &    Hygromètre    &       94 \%       \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleblue}    2  &  2026-01-05   &      Brest       &   Pluviomètre    &      12,8 mm      \\
+                                          \rowcolor{paleblue}    8                &  2026-01-06   &      Brest       &   Pluviomètre    &      18,2 mm      \\
+                            \arrayrulecolor{black}\hline \rowcolor{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &      25 km/h      \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleorange}  4  &  2026-01-05   &       Lyon       &    Hygromètre    &       76 \%       \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleorange}  9  &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                                          \rowcolor{paleorange} 10                &  2026-01-08   &       Lyon       &   Thermomètre    &  1,3 $^ \circ$C   \\
+                            \arrayrulecolor{black}\hline \rowcolor{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &      42 km/h      \\
+                            \arrayrulecolor{gray}\hline \rowcolor{palegreen}  11  &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                            \arrayrulecolor{gray}\hline \rowcolor{palegreen}  14  &  2026-01-08   &    Marseille     &   Thermomètre    &  11,3 $^ \circ$C  \\
+                            \arrayrulecolor{black}\hline \rowcolor{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &       88 \%       \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleviolet} 12  &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                            \arrayrulecolor{gray}\hline \rowcolor{paleviolet}  1  &  2026-01-05   &      Paris       &   Thermomètre    &  6,2 $^ \circ$C   \\
+                                          \rowcolor{paleviolet}  6                &  2026-01-06   &      Paris       &   Thermomètre    &  4,8 $^ \circ$C   \\
+                                          \rowcolor{paleviolet} 16                &  2026-01-08   &      Paris       &   Thermomètre    &  3,9 $^ \circ$C   \\
+                                        \arrayrulecolor{black}\hline
+                        \end{tabular}
+                    };}
+
+            \end{tikzpicture}
+        }
+        \caption{Tables clusterisées}
+    \end{figure}
+
+    \note{
+        Le \textbf{clustering} trie physiquement les lignes selon une ou
+        plusieurs colonnes : les lignes qui se ressemblent sont stockées côte
+        à côte.
+
+        \vspace{0.5cm}
+
+        \textbf{Par station} : les mesures de Brest forment un bloc contigu de
+        4 lignes, lu d'un seul tenant. \textbf{Par station et capteur} : les
+        pluviomètres de Brest (2 lignes) sont isolés directement.
+
+        \vspace{0.5cm}
+
+        L'ordre des colonnes compte : ce tri n'aide pas une requête qui filtre
+        uniquement sur le capteur. Attention à ne pas confondre avec un
+        \textit{cluster} de serveurs.
+    }
+\end{frame}
+
+\begin{frame}{Fonctionnement du clustering et du partitionnement}
+
+    \begin{figure}[htb]
+        \resizebox{0.9\textwidth}{!}{
+            \begin{tikzpicture}
+                % full table
+                \node[label=below:{\large\bfseries Clustering par date}]
+                    (full-table) at (0,0)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                            \hline
+                            \rowcolor{paleblue}    3 &  2026-01-05   &      Brest       &    Anémomètre    &      58 km/h      \\
+                            \rowcolor{paleviolet}  1 &  2026-01-05   &      Paris       &   Thermomètre    &  6,2 $^ \circ$C   \\
+                            \rowcolor{paleorange}  4 &  2026-01-05   &       Lyon       &    Hygromètre    &       76 \%       \\
+                            \rowcolor{paleblue}    2 &  2026-01-05   &      Brest       &   Pluviomètre    &      12,8 mm      \\
+                            \rowcolor{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &       88 \%       \\
+                            \rowcolor{paleblue}    8 &  2026-01-06   &      Brest       &   Pluviomètre    &      18,2 mm      \\
+                            \rowcolor{paleviolet}  6 &  2026-01-06   &      Paris       &   Thermomètre    &  4,8 $^ \circ$C   \\
+                            \rowcolor{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &      42 km/h      \\
+                            \rowcolor{paleviolet} 12 &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                            \rowcolor{palegreen}  11 &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                            \rowcolor{paleorange}  9 &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                            \rowcolor{palegreen}  14 &  2026-01-08   &    Marseille     &   Thermomètre    &  11,3 $^ \circ$C  \\
+                            \rowcolor{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &      25 km/h      \\
+                            \rowcolor{paleblue}   13 &  2026-01-08   &      Brest       &    Hygromètre    &       94 \%       \\
+                            \rowcolor{paleviolet} 16 &  2026-01-08   &      Paris       &   Thermomètre    &  3,9 $^ \circ$C   \\
+                            \rowcolor{paleorange} 10 &  2026-01-08   &       Lyon       &   Thermomètre    &  1,3 $^ \circ$C   \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                % 2026-01-05
+                \node[right=of full-table, xshift=2cm, yshift=6cm,
+                        label=below:{\large\bfseries Partition 2026-01-05}]
+                    (first-date)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} & \textbf{Valeur} \\
+                            \hline
+                            \rowcolor{paleblue}    3 &  2026-01-05   &      Brest       &    Anémomètre    &     58 km/h     \\
+                            \rowcolor{paleblue}    2 &  2026-01-05   &      Brest       &   Pluviomètre    &     12,8 mm     \\
+                            \rowcolor{paleorange}  4 &  2026-01-05   &       Lyon       &    Hygromètre    &      76 \%      \\
+                            \rowcolor{paleviolet}  1 &  2026-01-05   &      Paris       &   Thermomètre    & 6,2 $^ \circ$C  \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                % 2026-01-06
+                \node[below=of first-date,
+                        label=below:{\large\bfseries Partition 2026-01-06}]
+                    (second-date)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} & \textbf{Valeur} \\
+                            \hline
+                            \rowcolor{paleblue}    8 &  2026-01-06   &      Brest       &   Pluviomètre    &     18,2 mm     \\
+                            \rowcolor{palegreen}   7 &  2026-01-06   &    Marseille     &    Anémomètre    &     42 km/h     \\
+                            \rowcolor{paleviolet}  5 &  2026-01-06   &      Paris       &    Hygromètre    &      88 \%      \\
+                            \rowcolor{paleviolet}  6 &  2026-01-06   &      Paris       &   Thermomètre    & 4,8 $^ \circ$C  \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                % 2026-01-07
+                \node[below=of second-date,
+                        label=below:{\large\bfseries Partition 2026-01-07}]
+                    (third-date)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} &  \textbf{Valeur}  \\
+                            \hline
+                            \rowcolor{paleorange}  9 &  2026-01-07   &       Lyon       &   Thermomètre    & $-$0,7 $^ \circ$C \\
+                            \rowcolor{palegreen}  11 &  2026-01-07   &    Marseille     &   Pluviomètre    &      3,4 mm       \\
+                            \rowcolor{paleviolet} 12 &  2026-01-07   &      Paris       &   Pluviomètre    &      0,8 mm       \\
+                            \hline
+                        \end{tabular}
+                    };
+
+                % 2026-01-08
+                \node[below=of third-date,
+                        label=below:{\large\bfseries Partition 2026-01-08}]
+                    (fourth-date)
+                    {
+                        \begin{tabular}{|c|c|c|c|c|}
+                            \hline
+                                  \textbf{ID}        & \textbf{Date} & \textbf{Station} & \textbf{Capteur} & \textbf{Valeur} \\
+                            \hline
+                            \rowcolor{paleblue}   13 &  2026-01-08   &      Brest       &    Hygromètre    &      94 \%      \\
+                            \rowcolor{paleorange} 15 &  2026-01-08   &       Lyon       &    Anémomètre    &     25 km/h     \\
+                            \rowcolor{paleorange} 10 &  2026-01-08   &       Lyon       &   Thermomètre    & 1,3 $^ \circ$C  \\
+                            \rowcolor{palegreen}  14 &  2026-01-08   &    Marseille     &   Thermomètre    & 11,3 $^ \circ$C \\
+                            \rowcolor{paleviolet} 16 &  2026-01-08   &      Paris       &   Thermomètre    & 3,9 $^ \circ$C  \\
+                            \hline
+                        \end{tabular}
+                    };
+
+            \end{tikzpicture}
+        }
+        \caption{Clustering par station, partitionnement par date}
+    \end{figure}
+
+    \note{
+        Les deux techniques se combinent : le \textbf{partitionnement} par date
+        choisit quelles données lire, le \textbf{clustering} par station
+        organise les lignes à l'intérieur de chaque partition.
+
+        \vspace{0.5cm}
+
+        Les mesures de Paris du 2026-01-07 : on ne lit que la partition
+        correspondante (3 lignes), puis le bloc de Paris.
+    }
+\end{frame}

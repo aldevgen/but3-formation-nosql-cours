@@ -1,0 +1,241 @@
+\subsection{Conflits et PACELC}
+
+\begin{frame}{Quorums, conflits et PACELC}
+    \begin{itemize}
+        \item Un \textbf{quorum} $R + W > N$, vu précédemment, ne résout pas à
+              lui seul les écritures concurrentes. Les stratégies incluent
+              \textbf{LWW} (simple, mais une valeur peut être perdue), une
+              résolution métier ou des structures fusionnables (CRDT).
+        \item \textbf{PACELC} complète CAP : en cas de partition, arbitrer
+              disponibilité/cohérence ; hors partition, arbitrer
+              latence/cohérence.
+    \end{itemize}
+
+    \note{
+        Le raisonnement de quorum suppose un système à quorum et des hypothèses
+        usuelles sur les réplicas. Un recouvrement ne garantit ni l'absence de
+        conflit entre écritures concurrentes ni les propriétés d'une
+        transaction. LWW dépend en outre de la qualité des horodatages.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Détecter et résoudre les conflits}
+%     \begin{itemize}
+%         \item \textbf{Détecter} : des horloges vectorielles (ou vecteurs de
+%               version) indiquent si une version en précède une autre ou si elles
+%               sont concurrentes.
+%         \item \textbf{Résoudre} :
+%               \begin{itemize}
+%                   \item \textit{Last-Write-Wins} (LWW) : la version la plus
+%                         récente l'emporte. Simple, mais une écriture peut être
+%                         perdue silencieusement.
+%                   \item Résolution applicative : l'application fusionne les
+%                         versions concurrentes, par exemple l'union de deux
+%                         paniers.
+%                   \item CRDT : des structures de données qui fusionnent
+%                         automatiquement.
+%               \end{itemize}
+%         \item \textbf{Propager} : les mécanismes de réparation vus précédemment
+%               (\textit{read repair}, anti-entropie) synchronisent ensuite les
+%               répliques.
+%     \end{itemize}
+% \end{frame}
+
+\begin{frame}{Détecter et résoudre les conflits}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    version/.style={seqbox, minimum width=3.2cm, minimum
+                        height=1cm, font=\scriptsize},
+                    result/.style={seqbox, minimum width=3.4cm, minimum
+                        height=1.1cm, font=\scriptsize, text width=3.2cm},
+                ]
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-1.7,2.1) rectangle (9.5,-2.1);
+
+                \node[version] (a) at (0,0.8)
+                    {Réplique 1 : \{livre\}\\ horloge $[1, 0]$};
+                \node[version] (b) at (0,-0.8)
+                    {Réplique 2 : \{stylo\}\\ horloge $[0, 1]$};
+                \node[font=\scriptsize, align=center, text=customred]
+                    (c) at (3.2,0) {versions\\concurrentes};
+                \draw[gray, thick] (a.east) -- (c.north west);
+                \draw[gray, thick] (b.east) -- (c.south west);
+
+                \onslide<2->{
+                    \node[result] (lww) at (7.7,1.4) {\textbf{LWW} : \{stylo\}\\
+                        \textcolor{customred}{le livre est perdu}};
+                    \draw[seqmsg] (c) -- (lww.west);
+                }
+                \onslide<3->{
+                    \node[result] (app) at (7.7,0) {\textbf{Application} :
+                        \{livre, stylo\}\\fusion métier (union)};
+                    \draw[seqmsg] (c) -- (app.west);
+                }
+                \onslide<4->{
+                    \node[result] (crdt) at (7.7,-1.4) {\textbf{CRDT} :
+                        \{livre, stylo\}\\fusion automatique};
+                    \draw[seqmsg] (c) -- (crdt.west);
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item \textbf{Détecter} : les horloges vectorielles indiquent si une
+              version en précède une autre ou si elles sont concurrentes.
+        \item<2-> \textbf{Résoudre} : garder une version, ou fusionner.
+        \item<4-> \textbf{Propager} : \textit{read repair} et anti-entropie
+              synchronisent ensuite les répliques.
+    \end{itemize}
+
+    \note{
+        \textit{Last-Write-Wins} (LWW) : la version la plus récente l'emporte.
+        Simple, mais une écriture peut être perdue silencieusement. Résolution
+        applicative : l'application fusionne les versions concurrentes, par
+        exemple l'union de deux paniers. CRDT : des structures de données qui
+        fusionnent automatiquement.
+
+        Horloge $[1, 0]$ : la réplique 1 a vu une écriture, la réplique 2
+        aucune. Aucune des deux horloges n'est supérieure à l'autre sur toutes
+        les composantes : les versions sont concurrentes.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Quorums et partition réseau}
+%     Soit $N = 5$, $W = 3$ et $R = 3$. Une partition sépare un groupe de 3 nœuds
+%     d'un groupe de 2 nœuds.
+%     \begin{itemize}
+%         \item $R + W > N$ : toute lecture recoupe la dernière écriture
+%               confirmée.
+%         \item \textbf{Système CP} : le groupe de 3 nœuds continue de répondre,
+%               alors que celui de 2 nœuds refuse les requêtes.
+%         \item \textbf{Système AP} : le groupe minoritaire accepte quand même les
+%               écritures grâce à un quorum relâché (\textit{sloppy quorum}) :
+%               d'autres nœuds les conservent, puis le \textit{hinted handoff} les
+%               transmet aux répliques prévues.
+%         \item Coût de ce second choix : lectures obsolètes et écritures
+%               divergentes à résoudre après la partition.
+%     \end{itemize}
+% \end{frame}
+
+\begin{frame}{Quorums et partition réseau}
+    $N = 5$, $W = R = 3$. Une partition sépare 3 nœuds de 2 nœuds.
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    n/.style={circle, draw=gray, thick, minimum size=0.6cm},
+                    ok/.style={n, draw=customgreen, fill=customgreen!25},
+                    ko/.style={n, draw=customred, fill=customred!15},
+                    cut/.style={customred, very thick, dashed},
+                ]
+                % CP: only the majority answers
+                \node[font=\small\bfseries] at (2,1.5) {Système CP};
+                \foreach \p in {(0,0.7), (0.9,0), (0,-0.7)}
+                    {\node[ok] at \p {};} \foreach \p in
+                    {(3.3,0.45), (3.3,-0.45)} {\node[ko] at \p {};} \draw[cut]
+                    (2,1.1) -- (2,-1.1);
+                \node[font=\scriptsize, text=customgreen] at (0.4,-1.35)
+                    {majorité : répond};
+                \node[font=\scriptsize, text=customred] at (3.3,-1.35) {refuse};
+
+                % AP: the minority accepts writes too
+                \onslide<2->{
+                    \begin{scope}[xshift=6cm]
+                        \node[font=\small\bfseries] at (2,1.5) {Système AP};
+                        \foreach \p in {(0,0.7), (0.9,0), (0,-0.7)} {\node[ok] at
+                            \p {};}
+                        \foreach \p in {(3.3,0.45), (3.3,-0.45)} {\node[ok] at \p
+                        {};}
+                        \draw[cut] (2,1.1) -- (2,-1.1);
+                        \node[font=\scriptsize, text=customgreen] at (0.4,-1.35)
+                        {répond};
+                        \node[font=\scriptsize, text=customgreen, align=center] at
+                        (3.3,-1.5) {répond aussi\\(\textit{sloppy quorum})};
+                    \end{scope}
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item<2-> \textbf{AP} : d'autres nœuds conservent les écritures du
+              groupe minoritaire, puis le \textit{hinted handoff} les transmet
+              aux répliques prévues.
+        \item<3-> Coût : lectures obsolètes et écritures divergentes à résoudre
+              après la partition.
+    \end{itemize}
+
+    \note{
+        $R + W > N$ : toute lecture recoupe la dernière écriture confirmée.
+
+        Système CP : le groupe de 3 nœuds continue de répondre, alors que
+        celui de 2 nœuds refuse les requêtes. Système AP : le groupe
+        minoritaire accepte quand même les écritures grâce à un quorum relâché
+        (\textit{sloppy quorum}).
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Classer les systèmes selon PACELC}
+%     \begin{itemize}
+%         \item \textbf{PA/EL} : disponibilité en cas de partition, latence sinon.
+%               Exemples : Cassandra, DynamoDB.
+%         \item \textbf{PC/EC} : cohérence dans tous les cas. Exemples : HBase,
+%               Spanner.
+%         \item \textbf{PA/EC} : disponibilité en cas de partition, cohérence
+%               sinon. Exemple : MongoDB, dans sa configuration par défaut.
+%     \end{itemize}
+%
+%     \note{
+%         Ces classements restent des résumés : d'autres classements existent
+%         selon la configuration du système. L'apport de PACELC est de rappeler
+%         que le compromis entre latence et cohérence existe aussi hors partition.
+%     }
+% \end{frame}
+
+\begin{frame}{Classer les systèmes selon PACELC}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    q/.style={seqbox, fill=lipstick!20, draw=lipstick},
+                    leaf/.style={seqbox, minimum width=1.8cm},
+                    edge/.style={seqmsg, gray},
+                    lab/.style={font=\scriptsize, fill=white, inner sep=1pt},
+                ]
+                \node[q] (p) at (4.5,0) {Partition réseau ?};
+                \node[q] (pa) at (1.5,-1.4) {Disponibilité ou cohérence ?};
+                \node[q] (el) at (7.5,-1.4) {Latence ou cohérence ?};
+                \draw[edge] (p) -- node[lab] {oui (\textbf{P})} (pa);
+                \draw[edge] (p) -- node[lab] {sinon (\textbf{E}lse)} (el);
+                \node[leaf] (a) at (0,-2.8) {\textbf{A}};
+                \node[leaf] (c1) at (3,-2.8) {\textbf{C}};
+                \node[leaf] (l) at (6,-2.8) {\textbf{L}};
+                \node[leaf] (c2) at (9,-2.8) {\textbf{C}};
+                \foreach \from/\to in {pa/a, pa/c1, el/l, el/c2}
+                { \draw[edge] (\from) -- (\to); }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \begin{itemize}
+        \item<2-> \textbf{PA/EL} : Cassandra, DynamoDB
+        \item<3-> \textbf{PC/EC} : HBase, Spanner
+        \item<4-> \textbf{PA/EC} : MongoDB, dans sa configuration par défaut
+    \end{itemize}
+
+    \note{
+        PA/EL : disponibilité en cas de partition, latence sinon. PC/EC :
+        cohérence dans tous les cas. PA/EC : disponibilité en cas de partition,
+        cohérence sinon.
+
+        Ces classements restent des résumés : d'autres classements existent
+        selon la configuration du système. L'apport de PACELC est de rappeler
+        que le compromis entre latence et cohérence existe aussi hors partition.
+    }
+\end{frame}

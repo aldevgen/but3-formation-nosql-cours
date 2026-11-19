@@ -1,0 +1,171 @@
+\subsection{Quiz}
+
+\begin{frame}[standout]
+
+    Bienvenue dans le cluster !
+
+    \vspace{0.5cm}
+
+    {\small Vous êtes un n\oe{}ud parmi d'autres.\\ Saurez-vous garder le
+        cluster en vie ?}
+
+    \note{
+        Chaque question met la salle face à une situation du cluster : panne,
+        rumeur, vote, retour d'un n\oe{}ud. Faire voter avant de révéler la
+        réponse, puis demander quel mécanisme du cours entre en jeu.
+    }
+
+\end{frame}
+
+\begin{frame}{Q1 -- La rumeur}
+
+    \textbf{Dans un cluster de 1\,000 n\oe{}uds, le nombre de n\oe{}uds informés
+    double à chaque tour de gossip. Combien de tours faut-il environ pour
+    informer tout le cluster ?}
+
+    \begin{reponses}
+        \bonne Une dizaine \fausse Une centaine \fausse Environ 500 \fausse
+        1\,000, un par n\oe{}ud
+    \end{reponses}
+
+    \note{
+        Réponse : une dizaine, car $2^{10} = 1\,024$. La diffusion se fait en
+        $O(\log n)$ tours, sans n\oe{}ud central : c'est ce qui permet au gossip
+        de passer à l'échelle.
+    }
+
+\end{frame}
+
+\begin{frame}{Q2 -- Le vote}
+
+    \textbf{Un cluster master-slave de 4 n\oe{}uds est coupé en deux moitiés de
+    2 par une panne réseau. Le master est perdu. Que se passe-t-il ?}
+
+    \begin{reponses}
+        \fausse Chaque moitié élit son propre master \fausse Le n\oe{}ud le plus
+        ancien devient master \bonne Aucun master ne peut être élu \fausse Les
+        deux moitiés fusionnent leurs données
+    \end{reponses}
+
+    \note{
+        Réponse : aucune moitié n'atteint la majorité (3 voix sur 4), donc
+        aucune élection n'aboutit. C'est voulu : deux masters élus en même temps
+        (\textit{split brain}) écriraient des données divergentes. D'où les
+        clusters de 3 ou 5 n\oe{}uds.
+    }
+
+\end{frame}
+
+\begin{frame}{Q3 -- Le quorum}
+
+    \textbf{Chaque donnée est copiée sur $N = 3$ réplicas. Quel réglage garantit
+    qu'une lecture voit la dernière écriture confirmée ?}
+
+    \begin{reponses}
+        \fausse $W = 1$ et $R = 1$ \fausse $W = 1$ et $R = 2$ \fausse $W = 2$ et
+        $R = 1$ \bonne $W = 2$ et $R = 2$
+    \end{reponses}
+
+    \note{
+        Réponse : $W = 2$ et $R = 2$, car $R + W = 4 > N = 3$. Une lecture et
+        une écriture ont alors toujours au moins un réplica en commun. Avec
+        $R + W = 3$, la lecture peut tomber uniquement sur des réplicas qui
+        n'ont pas reçu l'écriture.
+    }
+
+\end{frame}
+
+\begin{frame}{Q4 -- Le coordinateur disparaît}
+
+    \textbf{Pendant une validation en deux phases, le coordinateur tombe juste
+    après la phase de préparation. Que deviennent les participants ?}
+
+    \begin{reponses}
+        \fausse Ils valident automatiquement \bonne Ils restent bloqués, verrous
+        posés, jusqu'à son retour \fausse Ils annulent automatiquement \fausse
+        Ils élisent un nouveau coordinateur
+    \end{reponses}
+
+    \note{
+        Réponse : ils restent bloqués. Un participant qui a répondu oui ne sait
+        pas si les autres ont accepté : il ne peut ni valider ni annuler seul.
+        C'est la principale limite du 2PC.
+    }
+
+\end{frame}
+
+\begin{frame}{Q5 -- Le retour du n\oe{}ud}
+
+    \textbf{Un réplica revient après 10 minutes de panne. Pendant son absence,
+    un autre n\oe{}ud a gardé ses écritures de côté. Comment s'appelle ce
+    mécanisme ?}
+
+    \begin{reponses}
+        \fausse Read repair \bonne Hinted handoff \fausse Anti-entropie \fausse
+        Gossip
+    \end{reponses}
+
+    \note{
+        Réponse : hinted handoff. Le read repair corrige un réplica en retard
+        lors d'une lecture ; l'anti-entropie compare les réplicas en tâche de
+        fond avec des arbres de Merkle ; le gossip diffuse l'état du cluster.
+    }
+
+\end{frame}
+
+\begin{frame}{Q6 -- Rester en ligne}
+
+    \textbf{Quels mécanismes assurent la disponibilité et la tolérance aux
+    pannes ?}
+
+    \begin{reponses}
+        \bonne Réplication des données \fausse Sharding sans réplication \bonne
+        Bascule automatique (\textit{failover}) \fausse Cohérence à terme
+    \end{reponses}
+
+    \note{
+        Réponses : réplication et failover. Le sharding seul limite la perte à
+        un shard, mais les données de ce shard restent indisponibles. La
+        cohérence à terme est une conséquence de la réplication asynchrone, pas
+        un mécanisme de tolérance aux pannes.
+    }
+
+\end{frame}
+
+\begin{frame}{Q7 -- La coupure}
+
+    \textbf{Pendant une partition réseau, que fait un système CP ?}
+
+    \begin{reponses}
+        \fausse Il répond à toutes les requêtes, quitte à renvoyer une valeur
+        ancienne \bonne Il refuse ou retarde certaines requêtes pour rester
+        cohérent \fausse Il garantit à la fois la cohérence et la disponibilité
+        \fausse Il ignore la partition, qui n'arrive pas en pratique
+    \end{reponses}
+
+    \note{
+        Réponse : un système CP sacrifie la disponibilité pendant la partition.
+        Répondre malgré une divergence possible, c'est le choix AP. La tolérance
+        aux partitions n'est pas optionnelle dans un système distribué.
+    }
+
+\end{frame}
+
+\begin{frame}{Q8 -- ACID ou BASE ?}
+
+    \textbf{Quelle affirmation sur ACID et BASE est correcte ?}
+
+    \begin{reponses}
+        \fausse Toutes les bases NoSQL suivent les propriétés BASE \fausse Une
+        base ACID ne peut pas être distribuée \bonne Certaines bases NoSQL
+        proposent des transactions ACID \fausse BASE garantit qu'une lecture
+        renvoie toujours la dernière écriture
+    \end{reponses}
+
+    \note{
+        Réponse : MongoDB, par exemple, propose des transactions ACID. Les bases
+        NewSQL (Spanner, CockroachDB) sont ACID et distribuées. BASE repose sur
+        la cohérence à terme : une lecture peut renvoyer une valeur ancienne.
+    }
+
+\end{frame}

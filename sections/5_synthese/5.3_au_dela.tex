@@ -1,0 +1,106 @@
+\subsection{Au-delà du NoSQL}
+
+\begin{frame}{NewSQL : le meilleur des deux mondes ?}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                % Wide bounding box: keeps the diagram at a reasonable size
+                \useasboundingbox (-3.2,-2.1) rectangle (5.8,2.1);
+                \fill[customblue, opacity=0.2] (0,0) circle (2);
+                \fill[customgreen, opacity=0.2] (2.6,0) circle (2);
+                \draw[customblue, thick] (0,0) circle (2);
+                \draw[customgreen, thick] (2.6,0) circle (2);
+                \node[font=\small\bfseries, text=customblue] at (-0.6,1.1)
+                    {Relationnel};
+                \node[font=\small, align=center] at (-0.75,0) {ACID\\SQL};
+                \node[font=\small\bfseries, text=customgreen] at (3.2,1.1)
+                    {NoSQL};
+                \node[font=\small, align=center] at (3.35,0)
+                    {scalabilité\\haute\\ disponibilité};
+                \onslide<2->{
+                    \node[font=\small\bfseries, text=lipstick] at (1.3,0) {NewSQL};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \onslide<2->{
+        Des \textbf{bases relationnelles distribuées} : Google Spanner,
+        CockroachDB, NuoDB, VoltDB, MemSQL, Clustrix, etc.
+    }
+
+    \note{
+        NewSQL est un terme générique pour désigner les bases de données
+        relationnelles distribuées qui combinent les avantages des bases de
+        données relationnelles (ACID, SQL) avec ceux des bases de données NoSQL
+        (scalabilité, haute disponibilité).
+
+        NewSQL répond au besoin de conserver un modèle relationnel et des
+        garanties ACID tout en distribuant le stockage et le calcul. Ce n'est
+        pas une combinaison parfaite de tous les avantages : la distribution
+        ajoute de la complexité, des coûts et des compromis.
+
+        La question finale à poser est : l'application a-t-elle besoin de
+        transactions relationnelles fortes ou d'un modèle NoSQL spécialisé ?
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Architecture hybride et persistance polyglotte}
+%     \begin{itemize}
+%         \item Une architecture \textbf{hybride} combine SQL et NoSQL lorsque les
+%               parties d'une application ont des besoins distincts.
+%         \item La \textbf{persistance polyglotte} choisit, pour chaque besoin, la
+%               famille la plus adaptée.
+%         \item Coût : plusieurs systèmes à exploiter et des données à
+%               synchroniser, souvent sans transaction commune.
+%     \end{itemize}
+%
+%     \begin{examplebox}{Exemple : commerce en ligne}
+%         Base relationnelle pour les transactions financières et les informations
+%         des client$\cdot$es ; base NoSQL pour la navigation et les comportements
+%         des utilisateur$\cdot$rices en temps réel.
+%     \end{examplebox}
+% \end{frame}
+
+\begin{frame}{Architecture hybride et persistance polyglotte}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[db/.style={seqbox, minimum width=2.6cm,
+                    font=\scriptsize},]
+                \node[seqbox, fill=lipstick!20, draw=lipstick,
+                        minimum width=2.8cm]
+                    (app) at (0,0) {Site de commerce\\en ligne};
+                \foreach \a/\name/\use/\c in
+                {
+                    150/Relationnel/{commandes, paiements}/customblue,
+                    90/Clé-valeur/{sessions, panier}/customred,
+                    30/Document/{catalogue produits}/customgreen,
+                    -30/Graphe/{recommandations}/orange,
+                    -150/Colonne/{historique de navigation}/violet}
+                {
+                    \node[db, draw=\c, fill=\c!12] (d) at
+                    ({3.6*cos(\a)},{1.9*sin(\a)}) {\textbf{\name}\\\use};
+                    \draw[seqmsg, \c] (app) -- (d);
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item \textbf{Persistance polyglotte} : pour chaque besoin, la famille
+              la plus adaptée.
+        \item Coût : plusieurs systèmes à exploiter et à synchroniser, souvent
+              sans transaction commune.
+    \end{itemize}
+
+    \note{
+        Une architecture \textbf{hybride} combine SQL et NoSQL lorsque les
+        parties d'une application ont des besoins distincts. Exemple : base
+        relationnelle pour les transactions financières et les informations des
+        client$\cdot$es ; base NoSQL pour la navigation et les comportements des
+        utilisateur$\cdot$rices en temps réel.
+    }
+\end{frame}

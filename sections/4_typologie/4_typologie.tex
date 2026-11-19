@@ -59,9 +59,89 @@
 
 \begin{frame}{Typologie des bases de données NoSQL}
 
-    \begin{figure}
-        \centering
-        \includegraphics[width=0.8\textwidth]{img/nosql-database-types.jpg}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    famille/.style={draw=gray, fill=gray!6, rounded corners,
+                        minimum width=3.8cm, minimum height=2.9cm},
+                    titre/.style={font=\bfseries},
+                    exemple/.style={font=\footnotesize, text=gray!80!black},
+                    lien/.style={gray, very thick},
+                    cell/.style={draw=white, minimum size=0.3cm, inner sep=0pt},
+                ]
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-6.4,-3.3) rectangle (6.4,3.3);
+
+                \node[circle, fill=lipstick, text=white, font=\Large\bfseries,
+                        minimum size=2.1cm]
+                    (nosql) at (0,0) {NoSQL};
+
+                % Key-value: a key points to an opaque value
+                \node[famille] (kv) at (-4.4,1.75) {};
+                \draw[lien] (nosql) -- (kv);
+                \node[titre, text=customred] at (-4.4,2.85) {Clé-valeur};
+                \foreach \i in {0,1,2}
+                    {
+                        \node[cell, minimum width=0.9cm, minimum height=0.38cm,
+                            fill=customred!50, font=\scriptsize]
+                        (k\i) at (-5.3,2.3-\i*0.47) {clé};
+                        \node[cell, minimum width=1.4cm, minimum height=0.38cm,
+                            fill=customred!15, draw=customred!50,
+                            font=\scriptsize]
+                        (v\i) at (-3.65,2.3-\i*0.47) {valeur};
+                        \draw[->, customred] (k\i) -- (v\i);
+                    }
+                    \node[exemple] at (-4.4,0.55) {Redis, DynamoDB};
+
+                % Document: nested documents
+                \onslide<2->{
+                    \node[famille] (doc) at (4.4,1.75) {};
+                    \draw[lien] (nosql) -- (doc);
+                    \node[titre, text=customgreen] at (4.4,2.85) {Document};
+                    \draw[customgreen, fill=customgreen!10] (3.85,2.45)
+                    rectangle (4.95,0.95);
+                    \foreach \y in {2.25,2.05} {
+                        \draw[customgreen, thick] (4,\y) -- (4.8,\y);
+                    }
+                    \draw[customgreen, fill=customgreen!35] (4.05,1.85)
+                    rectangle (4.75,1.35);
+                    \draw[customgreen, thick] (4,1.15) -- (4.6,1.15);
+                    \node[exemple] at (4.4,0.55) {MongoDB, CouchDB};
+                }
+
+                % Column family: data stored column by column
+                \onslide<3->{
+                    \node[famille] (col) at (-4.4,-1.75) {};
+                    \draw[lien] (nosql) -- (col);
+                    \node[titre, text=customblue] at (-4.4,-0.65)
+                    {Colonne};
+                    \foreach \c/\shade in {0/60, 1/40, 2/25, 3/60, 4/40} {
+                        \foreach \r in {0,...,3} {
+                            \node[cell, fill=customblue!\shade] at
+                            (-5.0+\c*0.3,-1.15-\r*0.3) {};
+                        }
+                    }
+                    \node[exemple] at (-4.4,-2.95) {Cassandra, HBase};
+                }
+
+                % Graph: nodes and relationships
+                \onslide<4->{
+                    \node[famille] (gr) at (4.4,-1.75) {};
+                    \draw[lien] (nosql) -- (gr);
+                    \node[titre, text=orange] at (4.4,-0.65) {Graphe};
+                    \foreach \n/\x/\y in {a/3.7/-1.2, b/4.4/-1.05, c/5.1/-1.3,
+                        d/3.9/-1.95, e/4.6/-1.75, f/5.15/-2.1} {
+                        \node[circle, fill=orange!60, draw=orange, inner
+                            sep=0pt, minimum size=0.22cm] (g\n) at (\x,\y)
+                        {};
+                    }
+                    \foreach \u/\v in {a/b, b/c, a/d, b/e, d/e, e/f, c/f, e/c} {
+                        \draw[orange] (g\u) -- (g\v);
+                    }
+                    \node[exemple] at (4.4,-2.95) {Neo4j, Neptune};
+                }
+            \end{tikzpicture}
+        }
     \end{figure}
 
     \note{
@@ -79,6 +159,7 @@
 
 % ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+\input{sections/4_typologie/4.0_modelisation}
 \input{sections/4_typologie/4.1.1_cle_valeur}
 \input{sections/4_typologie/4.1.2_redis}
 \input{sections/4_typologie/4.2.1_document}
@@ -90,7 +171,4 @@
 
 % ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-% Quiz
-\input{sections/4_typologie/4.5_quiz}
-\input{sections/4_typologie/4.6_comparaison}
-\input{sections/4_typologie/4.7_conclusion}
+\inputquiz{sections/4_typologie/4.5_quiz}

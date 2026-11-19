@@ -1,0 +1,404 @@
+\subsection{Réplication}
+
+\begin{frame}{Redondance}
+
+    \begin{figure}[htb]
+        \centering
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    zone/.style={draw=gray, fill=gray!8, rounded corners,
+                        minimum width=3.2cm, minimum height=2.6cm},
+                    requete/.style={->, thick, draw=gray},
+                    panne/.style={customred, line width=4pt},
+                ]
+
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-2,-3.4) rectangle (11,3.3);
+
+                \node (user) at (4.5,2.4) [alice, monitor, minimum size=1.2cm,
+                    shirt=purple] {};
+
+                % A single server: a single point of failure
+                \only<1-2| handout:0>{
+                    \node[zone] (z2) at (4.5,-0.9) {};
+                    \node at (4.5,0.05) {Serveur};
+                    \node[inner sep=0pt] (s2) at (4.5,-1.15)
+                    {\includegraphics[width=1.3cm]{img/icon/server.png}};
+                    \draw[requete] (user) -- (z2);
+                }
+                \only<2| handout:0>{
+                    \fill[white, opacity=0.75, rounded corners]
+                    (z2.south west) rectangle (z2.north east);
+                    \draw[panne] (z2.south west) -- (z2.north east)
+                    (z2.north west) -- (z2.south east);
+                }
+
+                % Redundancy: the same service runs in several zones
+                \only<3->{
+                    \foreach \i/\x in {1/0, 2/4.5, 3/9} {
+                        \node[zone] (z\i) at (\x,-0.9) {};
+                        \node at (\x,0.05) {Zone \i};
+                        \node[inner sep=0pt] (s\i) at (\x,-1.15)
+                        {\includegraphics[width=1.3cm]{img/icon/server.png}};
+                    }
+                    \draw[requete] (user) -- (z1);
+                    \draw[requete] (user) -- (z3);
+                }
+                \only<3| handout:0>{
+                    \draw[requete] (user) -- (z2);
+                }
+                \only<4>{
+                    \draw[requete, dashed, gray!50] (user) -- (z2);
+                    \fill[white, opacity=0.75, rounded corners]
+                    (z2.south west) rectangle (z2.north east);
+                    \draw[panne] (z2.south west) -- (z2.north east)
+                    (z2.north west) -- (z2.south east);
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        La redondance consiste à dupliquer les composants critiques d'un système
+        pour assurer la continuité de service en cas de défaillance. Cela peut
+        inclure des serveurs, des bases de données, des réseaux, etc.
+
+        Par exemple, si un serveur tombe en panne, un autre serveur redondant
+        peut prendre le relais sans interruption de service. Cela permet
+        d'améliorer la disponibilité et la fiabilité du système.
+
+        \begin{itemize}
+            \item Un seul serveur : s'il tombe en panne, le service est
+                  interrompu.
+            \item La zone 2 tombe en panne : les zones 1 et 3 continuent de
+                  répondre.
+        \end{itemize}
+    }
+
+\end{frame}
+
+\begin{frame}{Réplication}
+
+    \begin{figure}[htb]
+        \centering
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[noeud/.style={draw=gray, fill=gray!8, rounded
+                    corners, minimum width=3.2cm, minimum height=3.4cm},]
+
+                % Same size on every overlay, so the figure does not move
+                \useasboundingbox (-2.4,-3.5) rectangle (11.4,2.5);
+
+                % Nodes, each holding one partition (as in the partitioning slides)
+                \foreach \i/\x/\p/\c in {1/0/A/customred, 2/4.5/B/customblue,
+                    3/9/C/customgreen} {
+                    \node[noeud] (n\i) at (\x,-0.2) {}; \node at (\x,1.15)
+                    {N\oe{}ud \i}; \node[partition=\c] (p\i) at (\x,0.4) {\p};
+                }
+
+                % Replicas: each partition is copied on the next node
+                \onslide<2->{
+                    \node[replique=customgreen] (r1) at (0,-0.85) {C};
+                    \node[replique=customred] (r2) at (4.5,-0.85) {A};
+                    \node[replique=customblue] (r3) at (9,-0.85) {B};
+
+                    \draw[copie=customred] (p1.east) -- (r2.west);
+                    \draw[copie=customblue] (p2.east) -- (r3.west);
+                    \draw[copie=customgreen] (p3.east) -- ++(0.7,0)
+                    |- (-2.1,-2.4) |- (r1.west);
+
+                    \node[partition=gray, minimum width=0.5cm, minimum
+                        height=0.35cm] (lp) at (2,-3.1) {};
+                    \node[right=0.1cm of lp] {Partition};
+                    \node[replique=gray, minimum width=0.5cm, minimum
+                        height=0.35cm] (lr) at (5.5,-3.1) {};
+                    \node[right=0.1cm of lr] {Réplique};
+                }
+
+                % Node 2 fails: partition B is still available on node 3
+                \onslide<3->{
+                    \fill[white, opacity=0.75, rounded corners]
+                    (n2.south west) rectangle (n2.north east);
+                    \draw[customred, line width=4pt]
+                    (n2.south west) -- (n2.north east)
+                    (n2.north west) -- (n2.south east);
+                    \draw[customblue, line width=2pt] (r3.south west)
+                    rectangle (r3.north east);
+                }
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Les copies de A sont créees et stockées sur d'autres nœuds du cluster
+        pour assurer la redondance, appelées \textbf{répliques} (ou
+        \textit{replicas}). Cela permet de garantir la disponibilité des données
+        même si un nœud tombe en panne.
+
+        Il existe deux types de réplication :
+        \begin{itemize}
+            \item Réplication synchrone : les données sont écrites sur tous les
+                  nœuds avant de confirmer l'écriture
+            \item Réplication asynchrone : les données sont écrites sur un nœud
+                  principal et répliquées sur les nœuds secondaires après coup
+        \end{itemize}
+
+        En pratique, la réplication est souvent un moyen d'implémenter la
+        redondance au niveau des données. Un système hautement disponible
+        combine généralement les deux :
+        \begin{itemize}
+            \item On a des serveurs redondants (redondance de composants)
+            \item Ces serveurs contiennent chacun une copie à jour de la base de
+                  données (réplication des données)
+        \end{itemize}
+
+        Le n\oe{}ud 2 tombe en panne : la partition B reste disponible sur le
+        n\oe{}ud 3
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Réplication synchrone ou asynchrone ?}
+%     \begin{columns}[T,onlytextwidth]
+%         \begin{column}{.48\textwidth}
+%             \textbf{Synchrone}
+%             \begin{itemize}
+%                 \item L'écriture est confirmée après sa copie sur les répliques.
+%                 \item Une panne du nœud principal ne perd pas l'écriture
+%                       confirmée.
+%                 \item Latence plus élevée ; une réplique injoignable peut
+%                       bloquer l'écriture.
+%             \end{itemize}
+%         \end{column}
+%         \begin{column}{.48\textwidth}
+%             \textbf{Asynchrone}
+%             \begin{itemize}
+%                 \item L'écriture est confirmée, puis propagée.
+%                 \item Faible latence et bonne disponibilité.
+%                 \item Une écriture confirmée peut être perdue ; une réplique
+%                       peut renvoyer une valeur obsolète.
+%             \end{itemize}
+%         \end{column}
+%     \end{columns}
+% \end{frame}
+
+\begin{frame}{Réplication synchrone ou asynchrone ?}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{.49\textwidth}
+            \centering
+            \textbf{Synchrone}\\[0.2cm]
+            \begin{figure}[htb]
+                \resizebox{\textwidth}{!}{
+                    \begin{tikzpicture}
+                        \renewcommand{\seqdepth}{2.7}
+                            \tikzset{seqbox/.append style={minimum width=1.25cm,
+                                font=\scriptsize}}
+                            \seqparticipant{0}{Client}
+                            \seqparticipant{1.6}{Primaire}
+                            \seqparticipant{3.2}{Réplique}
+                            \seqmsg{0}{1.6}{0.7}{écrire}
+                            \seqmsg{1.6}{3.2}{1.2}{copie}
+                            \seqmsg{3.2}{1.6}{1.7}{reçue}
+                            \seqmsg[customgreen]{1.6}{0}{2.2}{OK}
+                            \draw[customred, thick, decorate,
+                                decoration={brace, amplitude=3pt}]
+                            (-0.15,-2.2) -- node[left, font=\scriptsize,
+                            text=customred, xshift=-2pt] {attente} (-0.15,-0.7);
+                    \end{tikzpicture}
+                }
+            \end{figure}
+
+            \scriptsize
+            \begin{itemize}
+                \item Confirmée après la copie : une panne du primaire ne perd
+                      pas l'écriture.
+                \item Latence plus élevée ; une réplique injoignable peut
+                      bloquer l'écriture.
+            \end{itemize}
+        \end{column}
+        \begin{column}{.49\textwidth}
+            \centering
+            \onslide<2->{
+                \textbf{Asynchrone}\\[0.2cm]
+                \begin{figure}[htb]
+                    \resizebox{\textwidth}{!}{
+                        \begin{tikzpicture}
+                            \renewcommand{\seqdepth}{2.7}
+                            \tikzset{seqbox/.append style={minimum width=1.25cm,
+                                font=\scriptsize}}
+                            \seqparticipant{0}{Client}
+                            \seqparticipant{1.6}{Primaire}
+                            \seqparticipant{3.2}{Réplique}
+                            \seqmsg{0}{1.6}{0.7}{écrire}
+                            \seqmsg[customgreen]{1.6}{0}{1.2}{OK}
+                            \seqmsg{1.6}{3.2}{2.2}{copie}
+                            \node[text=customred, font=\scriptsize, align=center,
+                                fill=white, inner sep=1pt] at (2.4,-1.65)
+                            {panne ici :\\écriture perdue};
+                        \end{tikzpicture}
+                    }
+                \end{figure}
+
+                \scriptsize
+                \begin{itemize}
+                    \item Confirmée tout de suite : faible latence, bonne
+                          disponibilité.
+                    \item Une écriture confirmée peut être perdue ; une
+                          réplique peut renvoyer une valeur obsolète.
+                \end{itemize}
+            }
+        \end{column}
+    \end{columns}
+\end{frame}
+
+%\begin{frame}{Architecture distribuée : les bases}
+%
+%    Contenu :
+%
+%    Définir simplement : nœuds, réplication, partitionnement, tolérance aux pannes.
+%    Schéma d’une architecture distribuée (ex : master-slave vs peer-to-peer).
+%    Exemple concret : Comment une requête est traitée dans un cluster MongoDB.
+%
+%    Format : Un schéma SVG ou un diagramme Mermaid.
+%\end{frame}
+%
+%\begin{frame}{Systèmes distribués}
+%
+%    \begin{itemize}
+%        \item Les systèmes distribués sont utilisés pour stocker et traiter de grandes quantités de données.
+%        \item Ils permettent de répartir la charge de travail sur plusieurs machines.
+%        \item Ils permettent d'assurer la disponibilité et la tolérance aux pannes.
+%    \end{itemize}
+%\end{frame}
+
+\begin{frame}{Architecture master-slave}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                % Person
+                \node (user) at (-6,0) [alice, monitor, minimum size=1.5cm,
+                    shirt=purple] {};
+
+                % Servers
+                \node[inner sep=0pt, label=below:Master] (server1) at (0,0)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=below:Réplique 1] (server2) at (6,3)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=below:Réplique 2] (server3) at (6,0)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=below:Réplique 3] (server4) at (6,-3)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+
+                % Connections
+                \draw [gray, ->, thick] ([xshift=1.9cm]user.center)
+                    -- node[above] {Lecture/écriture} (server1);
+                \draw [gray, ->, thick] (server1) -- node[sloped, above]
+                    {\itshape Replication stream} (server2);
+                \draw [gray, ->, thick] (server1) -- node[sloped, above]
+                    {\itshape Replication stream} (server3);
+                \draw [gray, ->, thick] (server1) -- node[sloped, above]
+                    {\itshape Replication stream} (server4);
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Dans une architecture master-slave, un nœud principal (master) est
+        responsable de la gestion des opérations d'écriture et de la
+        coordination des nœuds secondaires (slaves) qui répliquent les données.
+
+        Les slaves peuvent être utilisés pour les opérations de lecture, ce qui
+        permet de répartir la charge et d'améliorer les performances.
+    }
+
+\end{frame}
+
+\begin{frame}{Architecture peer-to-peer}
+
+    \begin{figure}[htb]
+        \resizebox{0.8\textwidth}{!}{
+            \begin{tikzpicture}
+                \node[inner sep=0pt, label=below:N{\oe}ud] (server1) at (0,0)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=above:N{\oe}ud] (server2) at (4,3)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=below:N{\oe}ud] (server3) at (8,0)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt, label=below:N{\oe}ud] (server4) at (4,-3)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+
+                \draw [gray, <->, thick] (server1) -- (server2);
+                \draw [gray, <->, thick] (server1) -- (server3);
+                \draw [gray, <->, thick] (server2) -- (server3);
+                \draw [gray, <->, thick] (server2) -- (server4);
+                \draw [gray, <->, thick] (server3) -- (server4);
+                \draw [gray, <->, thick] (server4) -- (server1);
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Dans une architecture peer-to-peer, tous les nœuds sont égaux et peuvent
+        agir à la fois comme clients et serveurs. Chaque nœud peut stocker des
+        données et répondre aux requêtes des autres nœuds.
+
+        Cette architecture est souvent utilisée pour les systèmes distribués qui
+        nécessitent une grande scalabilité et une tolérance aux pannes, car il
+        n'y a pas de point de défaillance unique.
+    }
+
+\end{frame}
+
+\begin{frame}{Master-slave ou peer-to-peer ?}
+
+    \begin{table}[]
+        \resizebox{\textwidth}{!}{
+            \begin{tabular}{|l|c|c|}
+                \hline
+                \rowcolor{lipstick}                  & \color{white}\textbf{Master-slave} & \color{white}\textbf{Peer-to-peer} \\
+                \hline
+                \textbf{Écritures}                   &      Uniquement sur le master      &    Sur n'importe quel n\oe{}ud     \\
+                \textbf{Conflits d'écriture}         &               Aucun                &       À détecter et résoudre       \\
+                \textbf{Panne du n\oe{}ud principal} &  Bascule : écritures interrompues  & Pas de point unique de défaillance \\
+                \textbf{Cohérence}                   &         Simple à garantir          &    À terme, réglable par quorum    \\
+                \textbf{Exemples}                    &       MongoDB, Redis, Neo4j        &     Cassandra, DynamoDB, Riak      \\
+                \hline
+            \end{tabular}
+        }
+    \end{table}
+
+    \note{
+        Avec un master (\textit{leader-follower}), toutes les écritures passent
+        par un seul n\oe{}ud qui les propage : le modèle est simple et sans
+        conflit, mais une panne du master interrompt brièvement les écritures le
+        temps d'une bascule.
+
+        Sans master (\textit{leaderless}), toute réplique accepte les
+        écritures : la disponibilité en écriture est excellente, mais les
+        écritures concurrentes créent des conflits. Les mécanismes de
+        propagation et de résolution des conflits sont présentés dans la partie
+        suivante.
+    }
+
+\end{frame}
+
+\begin{frame}{Partitionnement et réplication}
+    \begin{itemize}
+        \item Le \textbf{partitionnement} divise les données : chaque nœud n'en
+              détient qu'une partie. Il répartit le volume et la charge.
+        \item La \textbf{réplication} copie les données : plusieurs nœuds
+              détiennent la même partie. Elle assure la disponibilité et la
+              tolérance aux pannes, et peut répartir les lectures.
+        \item Les deux mécanismes ne sont \textbf{pas exclusifs} : chaque
+              partition est généralement répliquée sur plusieurs nœuds.
+    \end{itemize}
+
+    \begin{examplebox}{Exemple}
+        Un cluster MongoDB shardé répartit ses données entre des shards, et
+        chaque shard est un replica set.
+    \end{examplebox}
+\end{frame}

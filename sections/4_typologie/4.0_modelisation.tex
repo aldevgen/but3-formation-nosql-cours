@@ -1,0 +1,175 @@
+\subsection{Modéliser pour les requêtes}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Dénormalisation}
+%
+%     \begin{definitionbox}
+%         La \textbf{dénormalisation} est un processus de structuration des
+%         données dans une base de données NoSQL pour améliorer les performances
+%         de lecture et de requêtage, en introduisant une certaine redondance dans
+%         les données.
+%     \end{definitionbox}
+%
+%     La dénormalisation est le processus inverse de la normalisation. Elle
+%     consiste à regrouper les données dans une même table ou document, même si
+%     cela entraîne une redondance, afin de réduire le nombre de jointures
+%     nécessaires pour accéder aux données.
+%
+% \end{frame}
+
+\begin{frame}{Dénormalisation}
+
+    \begin{definitionbox}
+        La \textbf{dénormalisation} est un processus de structuration des
+        données dans une base de données NoSQL pour améliorer les performances
+        de lecture et de requêtage, en introduisant une certaine redondance dans
+        les données.
+    \end{definitionbox}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    t/.style={font=\scriptsize, inner sep=2pt},
+                    hl/.style={fill=orange!30},
+                ]
+                % Normalised: two tables and a join
+                \node[font=\small\bfseries] at (1.95,1.7) {Normalisé};
+                \node[t, anchor=north] (cmd) at (0.2,1.3)
+                    {
+                        \begin{tabular}{|c|c|}
+                            \hline
+                            \rowcolor{gray!30}\textbf{commande} & \textbf{client} \\
+                            \hline
+                                             1                  &        7        \\
+                                             2                  &        7        \\
+                            \hline
+                        \end{tabular}};
+                \node[t, anchor=north] (cli) at (3.7,1.3)
+                    {
+                        \begin{tabular}{|c|c|}
+                            \hline
+                            \rowcolor{gray!30}\textbf{id} & \textbf{nom} \\
+                            \hline
+                                          7               &    Adèle     \\
+                            \hline
+                        \end{tabular}};
+                \draw[<->, thick, lipstick] (cmd.east) -- node[below, t,
+                    text=lipstick] {jointure} (cli.west);
+
+                % Denormalised: one table, the name is copied
+                \onslide<2->{
+                    \draw[seqmsg, gray, very thick] (5.1,0.6) -- (5.9,0.6);
+                    \node[font=\small\bfseries] at (8.2,1.7) {Dénormalisé};
+                    \node[t, anchor=north] at (8.2,1.3) {
+                        \begin{tabular}{|c|c|c|}
+                            \hline
+                            \rowcolor{gray!30}\textbf{commande} & \textbf{client} &        \textbf{nom}        \\
+                            \hline
+                                             1                  &        7        & \cellcolor{orange!30}Adèle \\
+                                             2                  &        7        & \cellcolor{orange!30}Adèle \\
+                            \hline
+                        \end{tabular}};
+                    \node[t, text=orange!80!black] at (8.2,-0.15) {redondance,
+                        mais plus de jointure};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        La dénormalisation est le processus inverse de la normalisation. Elle
+        consiste à regrouper les données dans une même table ou document, même
+        si cela entraîne une redondance, afin de réduire le nombre de jointures
+        nécessaires pour accéder aux données.
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Qu'est-ce que l'indexation ?}
+%
+%     \begin{definitionbox}
+%         Un \textbf{index} est une structure qui aide la base à retrouver
+%         rapidement les données correspondant à un critère, sans parcourir tous
+%         les enregistrements.
+%     \end{definitionbox}
+%
+%     \prosbox{
+%         \textbf{Avantage} : accélère les lectures ciblées et certains tris.
+%     }
+%
+%     \consbox{
+%         \textbf{Inconvénient} : occupe de l'espace et doit être mis à jour à
+%         chaque écriture, ce qui ralentit les insertions et les modifications.
+%     }
+%
+% \end{frame}
+
+\begin{frame}{Qu'est-ce que l'indexation ?}
+
+    \begin{definitionbox}
+        Un \textbf{index} est une structure qui aide la base à retrouver
+        rapidement les données correspondant à un critère, sans parcourir tous
+        les enregistrements.
+    \end{definitionbox}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    cell/.style={draw=gray, minimum width=1.5cm, minimum
+                        height=0.42cm, font=\scriptsize, inner sep=1pt},
+                    idx/.style={cell, minimum width=1.2cm, fill=lipstick!15,
+                        draw=lipstick},
+                ]
+                \node[font=\scriptsize\bfseries] at (0,0.45)
+                    {Index sur la ville};
+                \node[font=\scriptsize\bfseries] at (5.2,0.45)
+                    {Données (non triées)};
+                \foreach \k/\v in {0/Lyon, 1/Marseille, 2/Nantes, 3/Paris}
+                    { \node[idx] (i\k) at (0,-\k*0.42) {\v}; } \foreach \k/\n/\v
+                    in
+                    {0/Léa/Paris, 1/Tom/Lyon, 2/Inès/Nantes, 3/Jules/Marseille}
+                    {
+                        \node[cell] (n\k) at (4.6,-\k*0.42) {\n}; \node[cell]
+                        (v\k) at (6.1,-\k*0.42) {\v};
+                    }
+                    \foreach \a/\b in {0/1, 1/3, 2/2, 3/0}
+                    { \draw[seqmsg, lipstick, thin] (i\a.east) -- (n\b.west); }
+                    \node[font=\scriptsize, anchor=west] at (7,-0.63)
+                    {\textit{WHERE ville = 'Nantes'}};
+                \draw[seqmsg, customgreen, very thick] (-1.3,-0.84)
+                    -- (i2.west);
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \textcolor{customgreen}{\textbf{Avantage}} : accélère les lectures ciblées
+    et certains tris.\\
+    \textcolor{customred}{\textbf{Inconvénient}} : occupe de l'espace et doit
+    être mis à jour à chaque écriture, ce qui ralentit les insertions et les
+    modifications.
+
+\end{frame}
+
+\begin{frame}{Types d'index}
+
+    \begin{itemize}
+        \item \textbf{Simple} : porte sur un seul champ.
+        \item \textbf{Composé} : porte sur plusieurs champs, dans un ordre
+              donné.
+        \item \textbf{Secondaire} : porte sur un champ autre que la clé
+              principale.
+        \item \textbf{Géospatial} : sert aux recherches par position.
+        \item \textbf{Texte} : sert aux recherches dans du contenu textuel.
+        \item \textbf{Haché} : sert à répartir les données ou à retrouver une
+              valeur exacte.
+    \end{itemize}
+
+    \note{
+        Tous ces types sont disponibles dans MongoDB. Il faut créer uniquement
+        les index qui servent des requêtes fréquentes. Leur utilisation avec
+        MongoDB et Cassandra est détaillée dans la partie sur la typologie.
+    }
+
+\end{frame}

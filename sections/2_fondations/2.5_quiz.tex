@@ -1,0 +1,152 @@
+\subsection{Quiz}
+
+\begin{frame}[standout]
+
+    Avez-vous été attentif$\cdot$ves ?
+
+    À vous de jouer !
+
+\end{frame}
+
+\begin{frame}{Q1 -- Cherchez l'intrus}
+
+    \textbf{Laquelle de ces raisons n'est \underline{pas} une raison de
+    distribuer un système ?}
+
+    \begin{reponses}
+        \fausse Dépasser les limites d'une seule machine \fausse Tolérer la
+        panne d'un n\oe{}ud \fausse Rapprocher les données des
+        utilisateur$\cdot$rices \bonne Simplifier l'architecture
+    \end{reponses}
+
+    \note{
+        Réponse : simplifier. Distribuer apporte scalabilité, disponibilité et
+        latence réduite, mais ajoute de la complexité : réseau, pannes
+        partielles, coordination et cohérence des copies.
+    }
+
+\end{frame}
+
+\begin{frame}{Q2 -- Orchestre ou jam session ?}
+
+    \textbf{Dans quelle architecture n'y a-t-il pas de point de défaillance
+    unique pour les écritures ?}
+
+    \begin{reponses}
+        \fausse Master-slave \bonne Peer-to-peer \fausse Les deux \fausse Aucune
+        des deux
+    \end{reponses}
+
+    \note{
+        Réponse : peer-to-peer. Comme dans une jam session, tous les n\oe{}uds
+        jouent le même rôle et chacun peut recevoir une écriture. En
+        master-slave, l'orchestre s'arrête quand le chef tombe, le temps d'en
+        élire un nouveau.
+    }
+
+\end{frame}
+
+\begin{frame}{Q3 -- Découper ou copier ?}
+
+    \textbf{Quelle est la principale utilité du partitionnement ?}
+
+    \begin{reponses}
+        \fausse Copier les données sur plusieurs nœuds pour survivre à une panne
+        \bonne Découper les données selon une clé pour ne lire que les
+        partitions utiles \fausse Chiffrer les données pour renforcer leur
+        sécurité \fausse Garantir des transactions ACID entre plusieurs nœuds
+    \end{reponses}
+
+    \note{
+        Réponse : découper selon une clé de partitionnement. Copier les données
+        sur plusieurs nœuds, c'est la réplication. Répartir les partitions sur
+        plusieurs n\oe{}uds, c'est le sharding.
+    }
+
+\end{frame}
+
+\begin{frame}{Q4 -- Le bon nœud}
+
+    \textbf{Quelle stratégie répartit uniformément les données tout en
+    permettant de retrouver directement le n\oe{}ud qui stocke une clé ?}
+
+    \begin{reponses}
+        \fausse Par tourniquet \fausse Par intervalle \fausse Par clé (liste de
+        valeurs) \bonne Par hachage
+    \end{reponses}
+
+    \note{
+        Réponse : par hachage. Le tourniquet répartit uniformément mais oblige à
+        interroger tous les n\oe{}uds pour retrouver une donnée. L'intervalle et
+        la liste de valeurs permettent de cibler un n\oe{}ud, mais la
+        répartition dépend des données.
+    }
+
+\end{frame}
+
+\begin{frame}{Q5 -- Les soldes}
+
+    \textbf{Des commandes sont partitionnées par intervalle de dates. Que se
+    passe-t-il le premier jour des soldes ?}
+
+    \begin{reponses}
+        \fausse Les écritures se répartissent sur tous les n\oe{}uds \bonne
+        Toutes les écritures arrivent sur la même partition \fausse Les
+        partitions sont automatiquement fusionnées \fausse Les commandes sont
+        perdues
+    \end{reponses}
+
+    \note{
+        Réponse : toutes les commandes du jour tombent dans le même intervalle,
+        donc sur le même n\oe{}ud. C'est un point chaud (\textit{hotspot}) : une
+        clé monotone comme une date concentre les écritures sur la dernière
+        partition.
+    }
+
+\end{frame}
+
+\begin{frame}{Q6 -- Météo en cluster}
+
+    \textbf{Les mesures météo sont clusterisées par station, puis par capteur.
+    Quelle requête en profite le moins ?}
+
+    \begin{reponses}
+        \fausse Toutes les mesures de Brest \fausse Les pluviomètres de Brest
+        \fausse Les thermomètres de Paris \bonne Tous les pluviomètres, toutes
+        stations confondues
+    \end{reponses}
+
+    \note{
+        Réponse : filtrer uniquement sur le capteur. Les lignes sont triées
+        d'abord par station : les pluviomètres sont dispersés dans le bloc de
+        chaque station. L'ordre des colonnes de clustering compte.
+    }
+
+\end{frame}
+
+%\begin{frame}
+%
+%    Ajouter des questions ouvertes (ex : "Proposez une base NoSQL adaptée à un système de recommandation de films").
+%    Utiliser des cas réels (ex : "Quel type de base utiliseriez-vous pour stocker les logs d’un site web ?").
+%
+%\end{frame}
+
+\begin{frame}{Q7 -- L'écriture fantôme}
+
+    \textbf{En réplication asynchrone, le master confirme une écriture puis
+    tombe en panne avant de la propager. Que devient cette écriture ?}
+
+    \begin{reponses}
+        \fausse Elle est forcément sur toutes les répliques \bonne Elle peut
+        être perdue \fausse Elle est rejouée par le client \fausse Elle bloque
+        l'élection d'un nouveau master
+    \end{reponses}
+
+    \note{
+        Réponse : elle peut être perdue. En asynchrone, l'écriture est confirmée
+        avant d'être copiée : si le master tombe juste après, la réplique promue
+        ne l'a jamais reçue. La réplication synchrone évite ce cas au prix d'une
+        latence plus élevée.
+    }
+
+\end{frame}

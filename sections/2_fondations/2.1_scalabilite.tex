@@ -1,0 +1,54 @@
+\subsection{Scalabilité}
+
+\begin{frame}{Qu'est-ce que la scalabilité ?}
+
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+                % Scale up
+                \node[inner sep=0pt] (server-up1) at (0,0)
+                    {\includegraphics[width=.35\textwidth]{img/icon/server.png}};
+                \node[inner sep=0pt] (server-up2) at (-1,-1)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+
+                \node[below=of server-up1,
+                        yshift=-0.1cm] {\Large\textbf{Scalabilité verticale}};
+                \node[below=of server-up1, yshift=-0.6cm] {Scale up};
+
+                \draw[vert-gris, arrows = {-Latex[width=15pt, length=10pt]},
+                        ultra thick]
+                    (2,-2.5) -- (2,2);
+
+                % Scale out
+                \visible<2->{
+                    \node[inner sep=0pt] (server-out1) at (5,-1)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                    \node[inner sep=0pt] (server-out2) at (7,-1)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+                    \node[inner sep=0pt] (server-out3) at (9,-1)
+                    {\includegraphics[width=.2\textwidth]{img/icon/server.png}};
+
+                    \node[below=of server-out2] {\Large\textbf{Scalabilité horizontale}};
+                    \node[below=of server-out2, yshift=-0.5cm] {Scale out};
+
+                    \draw[vert-gris, arrows = {-Latex[width=15pt, length=10pt]}, ultra thick] (4,-2.5) -- (10,-2.5);
+                }
+
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        \textbf{Scalabilité verticale} : ajout de ressources (CPU, mémoire vive
+        RAM, stockage disque) sur une machine existante pour répondre à des
+        demandes accrues (bases de données relationnelles)
+
+        \vspace{0.5cm}
+
+        \textbf{Scalabilité horizontale} : ajout de machines ou de nœuds
+        supplémentaires pour augmenter la capacité de stockage et de traitement
+        afin de faire face à une augmentation du volume de données, du trafic ou
+        des exigences de performances (bases de données NoSQL)
+    }
+
+\end{frame}

@@ -1,0 +1,137 @@
+\subsection{Quiz}
+
+\begin{frame}[standout]
+
+    Avez-vous été attentif$\cdot$ves ?
+
+    À vous de jouer !
+
+\end{frame}
+
+\begin{frame}{Q1 -- L'identifiant}
+
+    \textbf{Dans une base de données relationnelle, que représente une clé
+    primaire ?}
+
+    \begin{reponses}
+        \fausse Une colonne qui ne peut contenir que des nombres entiers \fausse
+        Une colonne qui fait référence à la clé d'une autre table \fausse La
+        première colonne de la table \bonne Un ou plusieurs attributs qui
+        identifient chaque enregistrement de manière unique
+    \end{reponses}
+
+    \note{
+        Réponse : un identifiant unique. Faire référence à la clé d'une autre
+        table, c'est le rôle de la clé étrangère.
+    }
+
+\end{frame}
+
+\begin{frame}{Q2 -- La table des client$\cdot$es}
+
+    \textbf{Dans la table des client$\cdot$es, la région est répétée pour chaque
+    client$\cdot$e. Que se passe-t-il si une région change de nom ?}
+
+    \begin{reponses}
+        \fausse Rien : la base met à jour les lignes automatiquement \bonne Il
+        faut modifier plusieurs lignes, au risque d'en oublier \fausse Les
+        client$\cdot$es de cette région sont supprimé$\cdot$es \fausse La clé
+        primaire doit être recalculée
+    \end{reponses}
+
+    \note{
+        Réponse : il faut modifier toutes les lignes concernées. C'est une
+        anomalie de mise à jour, causée par la redondance. La normalisation
+        l'évite en stockant chaque région une seule fois.
+    }
+
+\end{frame}
+
+\begin{frame}{Q3 -- Le prix de la normalisation}
+
+    \textbf{Une fois la base normalisée, que faut-il faire pour afficher la
+    fiche complète d'un$\cdot$e client$\cdot$e (département, région, visites) ?}
+
+    \begin{reponses}
+        \fausse Rien de plus : tout est dans la table Client$\cdot$es \fausse
+        Dupliquer les données dans une nouvelle table \bonne Faire des jointures
+        entre plusieurs tables \fausse Créer une nouvelle base de données
+    \end{reponses}
+
+    \note{
+        Réponse : des jointures. La normalisation supprime la redondance mais
+        disperse les données lues ensemble dans plusieurs tables.
+    }
+
+\end{frame}
+
+\begin{frame}{Q4 -- Cherchez l'intrus}
+
+    \textbf{Laquelle de ces raisons n'est \underline{pas} une limite des bases
+    de données relationnelles ?}
+
+    \begin{reponses}
+        \fausse Des performances qui se dégradent sur de très gros volumes
+        \fausse Une scalabilité horizontale complexe \fausse Un schéma fixe,
+        difficile à faire évoluer \bonne Des transactions peu fiables
+    \end{reponses}
+
+    \note{
+        Réponse : les transactions. Au contraire, les bases relationnelles sont
+        adaptées aux transactions. Les limites portent sur le volume, la
+        scalabilité, le coût et la rigidité du schéma.
+    }
+
+\end{frame}
+
+\begin{frame}{Q5 -- Que signifie NoSQL ?}
+
+    \textbf{Que signifie le plus souvent le terme NoSQL ?}
+
+    \begin{reponses}
+        \fausse Non-Structured Query Language \bonne Not Only SQL \fausse
+        Numeric Object SQL \fausse Network Object Store Query Language
+    \end{reponses}
+
+    \note{
+        Réponse : \textit{Not Only SQL}. Le terme désigne les bases de données
+        qui ne sont pas relationnelles.
+    }
+
+\end{frame}
+
+\begin{frame}{Q6 -- La frise}
+
+    \textbf{Quand apparaissent les premières bases NoSQL comme Neo4j, Cassandra
+    et MongoDB ?}
+
+    \begin{reponses}
+        \fausse Dans les années 1980 \fausse Dans les années 1990 \bonne Dans
+        les années 2000 \fausse Dans les années 2010
+    \end{reponses}
+
+    \note{
+        Réponse : à la fin des années 2000 (Neo4j en 2007, Cassandra en 2008,
+        MongoDB et Redis en 2009), au moment de l'explosion des volumes de
+        données liée au web, aux réseaux sociaux et aux objets connectés. Le
+        modèle relationnel date, lui, des années 1970.
+    }
+
+\end{frame}
+
+\begin{frame}{Q7 -- Vrai ou faux ?}
+
+    \textbf{Les bases NoSQL ont vocation à remplacer les bases de données
+    relationnelles.}
+
+    \begin{reponses}
+        \fausse Vrai \bonne Faux
+    \end{reponses}
+
+    \note{
+        Faux. NoSQL complète le relationnel (\textit{Not Only SQL}) : les bases
+        relationnelles restent le bon choix pour les données structurées et les
+        transactions.
+    }
+
+\end{frame}

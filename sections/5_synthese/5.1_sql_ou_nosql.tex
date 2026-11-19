@@ -1,0 +1,150 @@
+\subsection{SQL ou NoSQL ?}
+
+\begin{frame}{Avantages et défis du NoSQL}
+
+    \pause
+
+    \prosbox{
+        \textbf{Avantages}
+        \begin{itemize}
+            \item Scalabilité horizontale et grands volumes distribués
+            \item Schéma flexible
+            \item Performances élevées sur les accès ciblés
+        \end{itemize}
+    }
+
+    \vspace{0.3cm}
+    \pause
+
+    \consbox{
+        \textbf{Défis}
+        \begin{itemize}
+            \item Cohérence à gérer (souvent BASE plutôt qu'ACID)
+            \item Transactions complexes limitées
+            \item Modélisation guidée par les requêtes
+            \item Pas de langage standard comme SQL
+        \end{itemize}
+    }
+
+    \note{
+        \textbf{Avantages} : les données sont réparties sur plusieurs serveurs,
+        le schéma s'adapte aux données non structurées ou évolutives (JSON,
+        documents, graphes), et les lectures sont rapides lorsque les données
+        lues ensemble sont stockées ensemble.
+
+        \vspace{0.3cm}
+
+        \textbf{Défis} : la cohérence forte est souvent sacrifiée au profit de
+        la disponibilité (théorème CAP), ce qui pose problème pour les
+        transactions critiques. Il n'existe pas de langage standard, les
+        jointures sont difficiles, et les outils comme l'expertise varient selon
+        la technologie.
+
+        \vspace{0.3cm}
+
+        Ces avantages ne sont pas automatiques : ils dépendent de la
+        modélisation. Bonnes pratiques : imbriquer les données lues ensemble,
+        indexer les champs souvent interrogés et dénormaliser pour éviter les
+        jointures.
+    }
+
+\end{frame}
+
+\begin{frame}{Quand utiliser une base NoSQL ?}
+
+    \begin{figure}[htb]
+        \centering
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}
+
+                \node[inner sep=0pt, label=below:Big Data] (big-data) at (0,0)
+                    {\includegraphics[width=.2\textwidth]{img/icon/big-data.png}};
+
+                \node[inner sep=0pt, label=below:Temps réel, right=of big-data,
+                        xshift=1cm]
+                    (real-time)
+                    {\includegraphics[width=.2\textwidth]{img/icon/real-time.png}};
+
+                \node[inner sep=0pt, label=below:Données non-structurées,
+                        right=of real-time, xshift=1cm]
+                    (unstructured)
+                    {\includegraphics[width=.2\textwidth]{img/icon/unstructured.png}};
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        À noter que le choix dépend surtout du cas d'usage : NoSQL brille pour
+        le Big Data, le temps réel ou les données semi-structurées, alors que
+        SQL reste préférable pour les données fortement relationnelles
+        nécessitant des garanties transactionnelles strictes.
+
+        \begin{itemize}
+            \item Grande quantité de données semi-structurées ou non structurées
+                  (logs, réseaux sociaux, IoT, time-based data)
+            \item Améliorer les performances d'accès aux données en combinant le
+                  traitement de volumes de données plus importants, la réduction
+                  des temps de latence et l'amélioration du débit.
+        \end{itemize}
+
+        Quelques exemples d'applications qui bénéficient de l'utilisation de
+        bases NoSQL :
+        \begin{itemize}
+            \item Applications web et mobiles
+            \item Big Data et analytics
+            \item Gestion de contenu et réseaux sociaux
+            \item Internet des objets (IoT)
+        \end{itemize}
+    }
+
+\end{frame}
+
+\begin{frame}{SQL vs NoSQL expliqué en 4 minutes}
+    \centering
+    % SQL vs. NoSQL Explained (in 4 Minutes): https://www.youtube.com/watch?v=_Ss42Vb1SU4
+    \href{run:/Users/alanna/Documents/Teaching/2026-2027/IUT/NoSQL/Cours/video/nosql.mp4}{\includegraphics[height=5cm]{img/youtube-thumbnail.jpg}}
+
+\end{frame}
+
+\begin{frame}
+    <handout:0>{Relationnel ou NoSQL ?}
+
+    \textbf{Conception d'un système de réseau social}
+
+    On veut gérer une grande volumétrie de publications. La diffusion de posts
+    auprès de plusieurs utilisateurs peut prendre un certain temps.
+
+    \begin{reponses}
+        \fausse Relationnel \bonne NoSQL
+    \end{reponses}
+
+    \note{
+        Étant donné que les données des publications seront principalement des
+        données non structurées (texte/images/vidéos) et que l'on aura besoin
+        d'une évolutivité horizontale (des milliards de publications), on
+        devrait opter pour une base de données NoSQL.
+    }
+
+\end{frame}
+
+\begin{frame}
+    <handout:0>{Relationnel ou NoSQL ?}
+
+    \textbf{Conception d'un système de paiement}
+
+    Pour ce système bancaire, il est primordial que les transactions reflètent
+    le compte des client$\cdot$es. Le système ne doit pas créer d'incohérences,
+    ce qui peut entraîner des conséquences indésirables (soldes négatifs) et des
+    client$\cdot$es mécontent$\cdot$es.
+
+    \begin{reponses}
+        \bonne Relationnel \fausse NoSQL
+    \end{reponses}
+
+    \note{
+        Étant donné que les données sont structurées et que plusieurs
+        utilisateurs n'ont pas besoin de consulter une seule transaction, il est
+        préférable d'utiliser une base de données relationnelle.
+    }
+
+\end{frame}

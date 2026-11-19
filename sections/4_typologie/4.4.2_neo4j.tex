@@ -1,4 +1,5 @@
-\begin{frame}[standout]
+\begin{frame}
+    <handout:0>[standout]
 
     Focus sur Neo4j
 
@@ -50,20 +51,82 @@ LIMIT 5
     \end{examplebox}
 \end{frame}
 
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Neo4j : une architecture master-slave}
+%     \begin{itemize}
+%         \item L'édition Community fonctionne sur une seule instance : le
+%               \textbf{cluster} est réservé à l'édition Enterprise.
+%         \item Pour chaque base, un \textbf{leader} (master) choisi parmi les
+%               serveurs primaires reçoit les écritures, validées par une majorité
+%               de primaires (protocole \textbf{Raft}).
+%         \item Si le leader tombe en panne, les primaires restants en élisent un
+%               nouveau.
+%         \item Les serveurs \textbf{secondaires} (slaves) répliquent les données
+%               de manière asynchrone et absorbent les lectures.
+%     \end{itemize}
+%
+%     \note{
+%         Neo4j parle de primaires et de secondaires. Les autres primaires, ou
+%         followers, servent aussi de copies : contrairement au schéma
+%         master-slave de base, ils participent à la validation des écritures. Le
+%         pilote envoie automatiquement les écritures au leader.
+%     }
+% \end{frame}
+
 \begin{frame}{Neo4j : une architecture master-slave}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    srv/.style={seqbox, minimum width=1.9cm, font=\scriptsize},
+                    grp/.style={draw=gray, dashed, rounded corners},
+                ]
+                \node[srv] (cl) at (0,0) {Application};
+                \node[srv, fill=lipstick!20, draw=lipstick] (l) at (3.6,0.9)
+                    {Leader};
+                \node[srv] (f1) at (7.4,1.35) {Primaire};
+                \node[srv] (f2) at (7.4,0.3) {Primaire};
+                \draw[grp] (2.5,2.3) rectangle (8.5,-0.25);
+                \node[font=\scriptsize, anchor=north west] at (2.5,2.3)
+                    {Primaires : écriture validée par une majorité (Raft)};
+                \draw[seqmsg] (cl) -- node[sloped, above, font=\scriptsize]
+                    {écritures} (l);
+                \draw[seqmsg, <->, lipstick] (l) -- (f1);
+                \draw[seqmsg, <->, lipstick] (l) -- (f2);
+
+                \onslide<2->{
+                    \node[srv] (s1) at (3.6,-1.5) {Secondaire};
+                    \node[srv] (s2) at (7.4,-1.5) {Secondaire};
+                    \draw[grp] (2.5,-0.75) rectangle (8.5,-2.25);
+                    \draw[seqmsg, gray, dashed] (l) -- (s1);
+                    \draw[seqmsg, gray, dashed] (l) -- node[sloped, above,
+                    font=\scriptsize, pos=0.6] {asynchrone} (s2);
+                    \draw[seqmsg, customblue] (cl) -- node[sloped, below,
+                    font=\scriptsize] {lectures} (s1);
+                }
+                \onslide<3->{
+                    \draw[customred, line width=2.5pt] (2.9,1.2) -- (4.3,0.6)
+                    (2.9,0.6) -- (4.3,1.2);
+                    \node[srv, fill=customgreen!20, draw=customgreen] at (f1)
+                    {Nouveau leader};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
     \begin{itemize}
-        \item L'édition Community fonctionne sur une seule instance : le
-              \textbf{cluster} est réservé à l'édition Enterprise.
-        \item Pour chaque base, un \textbf{leader} (master) choisi parmi les
-              serveurs primaires reçoit les écritures, validées par une majorité
-              de primaires (protocole \textbf{Raft}).
-        \item Si le leader tombe en panne, les primaires restants en élisent un
-              nouveau.
-        \item Les serveurs \textbf{secondaires} (slaves) répliquent les données
-              de manière asynchrone et absorbent les lectures.
+        \item Le cluster est réservé à l'édition Enterprise ; Community
+              fonctionne sur une seule instance.
+        \item<3-> Si le leader tombe en panne, les primaires restants en élisent
+              un nouveau.
     \end{itemize}
 
     \note{
+        Pour chaque base, un \textbf{leader} (master) choisi parmi les serveurs
+        primaires reçoit les écritures, validées par une majorité de primaires
+        (protocole \textbf{Raft}). Les serveurs \textbf{secondaires} (slaves)
+        répliquent les données de manière asynchrone et absorbent les lectures.
+
         Neo4j parle de primaires et de secondaires. Les autres primaires, ou
         followers, servent aussi de copies : contrairement au schéma
         master-slave de base, ils participent à la validation des écritures. Le

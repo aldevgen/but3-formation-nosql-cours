@@ -1,0 +1,213 @@
+\subsection{Haute disponibilité}
+
+\begin{frame}{Haute disponibilité}
+
+    Pour garantir qu'un service soit disponible, il existe plusieurs mécanismes
+    :
+
+    \begin{itemize}
+        \item Redondance
+        \item Réplication
+        \item Répartition de la charge (\textit{load balancing})
+        \item Bascule automatique (\textit{failover})
+    \end{itemize}
+
+    \note{
+        \begin{itemize}
+            \item \textbf{Redondance} : dupliquer les composants critiques
+                  (serveurs, bases de données, réseaux) pour qu'un élément
+                  puisse prendre le relais en cas de défaillance d'un autre
+            \item \textbf{Répartition de charge} (load balancing) : distribuer
+                  le trafic entre plusieurs serveurs pour éviter qu'un seul
+                  point ne soit surchargé ou constitue un point de défaillance
+                  unique
+            \item \textbf{Basculement automatique} (failover) : détecter une
+                  panne et rediriger automatiquement le trafic vers un système
+                  de secours
+            \item \textbf{Réplication de données} : garder plusieurs copies
+                  synchronisées des données, souvent sur des sites
+                  géographiquement distincts
+        \end{itemize}
+    }
+
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Sans load balancer}
+%
+%     \begin{figure}[htb]
+%         \centering
+%         \includegraphics[width=0.9\textwidth]{img/without-load-balancing.png}
+%     \end{figure}
+%
+% \end{frame}
+
+\begin{frame}{Sans load balancer}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    client/.style={seqbox, minimum width=1.6cm,
+                        font=\scriptsize},
+                    srv/.style={inner sep=0pt},
+                ]
+                \foreach \i in {1,...,5}
+                    { \node[client] (c\i) at (0,2-\i*0.85) {Client \i}; }
+                    \foreach \i/\state in
+                    {1/{surchargé}, 2/{inutilisé}, 3/{inutilisé}, 4/{}}
+                    {
+                        \node[srv] (s\i) at (7,2.15-\i*1.05)
+                        {\includegraphics[height=0.75cm]{img/icon/server.png}};
+                        \node[font=\scriptsize, anchor=west, align=left] at
+                        ([xshift=4pt]s\i.east) {\textbf{Serveur \i}\\\state};
+                    }
+                    \draw[customred, very thick, rounded corners]
+                    ($(s1.south west) + (-0.12,-0.08)$) rectangle ($(s1.north east) + (0.12,0.08)$);
+                \foreach \i in {1,...,4}
+                    { \draw[seqmsg, customred] (c\i.east) -- (s1.west); }
+                    \draw[seqmsg, customgreen] (c5.east) -- (s4.west);
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small Chaque client contacte un serveur fixe : le serveur 1 sature pendant
+    que les serveurs 2 et 3 ne font rien. S'il tombe en panne, ses clients n'ont
+    plus de service.
+\end{frame}
+
+\begin{frame}{Avec load balancer}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    client/.style={seqbox, minimum width=1.6cm,
+                        font=\scriptsize},
+                    srv/.style={inner sep=0pt},
+                ]
+                \foreach \i in {1,...,5}
+                    { \node[client] (c\i) at (0,2-\i*0.85) {Client \i}; }
+                    \node[circle, fill=lipstick!20, draw=lipstick, thick,
+                        align=center, font=\scriptsize, minimum size=1.9cm]
+                    (lb) at (3.8,-0.55) {Load\\balancer};
+                \foreach \i in {1,...,5} {\draw[seqmsg] (c\i.east) -- (lb);}
+                \foreach \i in {1,...,4}
+                {
+                    \node[srv] (s\i) at (7.6,2.15-\i*1.05)
+                    {\includegraphics[height=0.75cm]{img/icon/server.png}};
+                    \node[font=\scriptsize\bfseries, anchor=west] at
+                    ([xshift=4pt]s\i.east) {Serveur \i};
+                }
+                \foreach \i in {1,2,4}
+                {\draw[seqmsg, customgreen] (lb) -- (s\i.west);}
+                \only<1| handout:0>{\draw[seqmsg, customgreen] (lb) -- (s3.west);}
+
+                % Server 3 fails: the load balancer stops sending it requests
+                \onslide<2->{
+                    \draw[seqmsg, gray!50, dashed] (lb) -- (s3.west);
+                    \fill[white, opacity=0.7] ($(s3.south west) + (-0.1,-0.1)$)
+                    rectangle ($(s3.north east) + (0.1,0.1)$);
+                    \draw[customred, line width=2.5pt]
+                    ($(s3.south west) + (-0.1,-0.1)$) -- ($(s3.north east) + (0.1,0.1)$)
+                    ($(s3.north west) + (-0.1,0.1)$) -- ($(s3.south east) + (0.1,-0.1)$);
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small Le load balancer répartit les requêtes entre les serveurs.
+    \onslide<2->{Il vérifie leur état et écarte un serveur en panne : les
+        clients ne s'en aperçoivent pas.}
+\end{frame}
+
+\begin{frame}{Failover}
+    \begin{center}
+        \begin{figure}[htb]
+            \resizebox{\textwidth}{!}{
+                \begin{tikzpicture}[
+                        site/.style={draw=gray, fill=gray!8, rounded corners,
+                            minimum width=3.4cm, minimum height=2cm},
+                        panne/.style={customred, line width=4pt},
+                    ]
+                    % Same size on every overlay, so the figure does not move
+                    \useasboundingbox (-1.6,-3.3) rectangle (10.3,2.8);
+
+                    \node (users) at (0,0) [alice, monitor, minimum size=1.2cm,
+                        shirt=purple] {};
+                    \node[seqbox, fill=lipstick!20, draw=lipstick]
+                        (r) at (3.2,0) {Routage\\(DNS, proxy)};
+                    \draw[seqmsg] (users) -- (r);
+
+                    \foreach \n/\y/\title in
+                        {p/1.55/Site principal, s/-1.55/Site de secours}
+                        {
+                            \node[site] (\n) at (8.2,\y) {};
+                            \node[font=\scriptsize\bfseries] at (8.2,\y+0.72)
+                            {\title}; \node[inner sep=0pt] at (7.6,\y-0.2)
+                            {\includegraphics[height=0.9cm]{img/icon/server.png}};
+                            \node[database, database radius=0.32cm,
+                                database segment height=0.14cm]
+                            at (8.9,\y-0.2) {};
+                        }
+                        \draw[seqmsg, lipstick, dashed] (p.south) -- node[right,
+                        font=\scriptsize] {réplication} (s.north);
+
+                    % Normal operation
+                    \only<1-2| handout:0>{
+                        \draw[seqmsg, customgreen, very thick] (r.east) -- node[sloped,
+                        above, font=\scriptsize] {trafic} (p.west);
+                        \node[font=\scriptsize, text=gray] at (8.2,-2.85) {en attente};
+                    }
+                    % The main site fails, the heartbeat gets no answer
+                    \onslide<2->{
+                        \fill[white, opacity=0.75, rounded corners] (p.south west)
+                        rectangle (p.north east);
+                        \draw[panne] (p.south west) -- (p.north east) (p.north west)
+                        -- (p.south east);
+                        \node[font=\scriptsize, text=customred, align=center,
+                            anchor=south] at (3.2,0.55) {plus de réponse\\au
+                            \textit{heartbeat}};
+                    }
+                    % Automatic switch to the backup site
+                    \onslide<3->{
+                        \draw[seqmsg, customgreen, very thick] (r.east) -- node[sloped,
+                        below, font=\scriptsize] {bascule automatique} (s.west);
+                        \node[font=\scriptsize, text=customgreen] at (8.2,-2.85)
+                        {devient actif};
+                    }
+                \end{tikzpicture}
+            }
+        \end{figure}
+    \end{center}
+
+    \note{
+        Le failover est un mécanisme qui permet de basculer automatiquement vers
+        un système de secours en cas de défaillance du système principal. Cela
+        peut inclure des serveurs, des bases de données, des réseaux, etc.
+
+        Par exemple, si un serveur tombe en panne, le trafic peut être redirigé
+        vers un serveur de secours sans interruption de service. Cela permet
+        d'améliorer la disponibilité et la fiabilité du système.
+    }
+\end{frame}
+
+% ----------------------------------------------------------------------------------------------------------------------
+% ----------------------------------------------------------------------------------------------------------------------
+% ----------------------------------------------------------------------------------------------------------------------
+
+\begin{frame}{Réplication et sauvegarde}
+    \begin{itemize}
+        \item La réplication assure la \textbf{disponibilité}, mais ne remplace
+              pas une sauvegarde : une suppression accidentelle ou un logiciel
+              malveillant se propagent aussi aux répliques.
+        \item Une \textbf{sauvegarde} conservée séparément permet de revenir à
+              un état antérieur à l'incident.
+    \end{itemize}
+
+    \begin{examplebox}{Définir une stratégie de sauvegarde}
+        \begin{itemize}
+            \item \textbf{Fréquence} : selon la perte de données acceptable.
+            \item \textbf{Conservation} : plusieurs versions, dont une copie
+                  séparée de la production.
+            \item \textbf{Vérification} : tester régulièrement la restauration
+                  sur un environnement distinct.
+        \end{itemize}
+    \end{examplebox}
+\end{frame}

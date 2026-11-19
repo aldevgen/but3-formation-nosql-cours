@@ -1,4 +1,5 @@
-\begin{frame}[standout]
+\begin{frame}
+    <handout:0>[standout]
 
     Focus sur Apache Cassandra
 
@@ -94,21 +95,6 @@
     }
 \end{frame}
 
-% --------------------------------------------------------------------------------------
-
-\begin{frame}
-    Par exemple, avec Cassandra, le choix de la partition key est
-    particulièrement important : Cassandra utilise le hachage de cette clé pour
-    déterminer où stocker la ligne dans le cluster.
-
-    \note{
-        Faire une pause sur cette idée : Cassandra ne répartit pas les données
-        au hasard du point de vue de l'application, elle applique une fonction
-        de hachage à la clé de partition. La clé doit donc éviter les valeurs
-        trop concentrées et correspondre aux requêtes fréquentes.
-    }
-\end{frame}
-
 \begin{frame}{Un système NoSQL évolutif et distribué}
 
     Apache Cassandra est un système NoSQL basé sur l'\textbf{architecture
@@ -134,56 +120,276 @@
 
 \end{frame}
 
-\begin{frame}{Études de cas}
-    \url{https://cassandra.apache.org/_/case-studies.html}
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Cassandra : une architecture peer-to-peer}
+%     \begin{itemize}
+%         \item Sans maître, tous les nœuds ont le même rôle : il n'y a pas de
+%               point unique de défaillance.
+%         \item Le nœud qui reçoit une requête devient le \textbf{coordinateur} :
+%               il l'adresse aux répliques concernées, puis répond au client.
+%         \item Le protocole de \textbf{gossip} permet aux nœuds d'échanger leur
+%               état et de détecter les pannes.
+%         \item Un pilote \textbf{sensible à la topologie} envoie directement
+%               chaque requête à une réplique de la partition.
+%     \end{itemize}
+%
+%     \begin{examplebox}{Si une réplique est indisponible}
+%         Le \textit{hinted handoff} conserve les écritures pour la réplique
+%         absente ; le \textit{read repair} et la réparation anti-entropie
+%         synchronisent ensuite les copies.
+%     \end{examplebox}
+% \end{frame}
 
-    Ebay :
-    \url{https://www.slideshare.net/slideshow/cassandra-at-ebay-13920376/13920376}
+\begin{frame}{Cassandra : une architecture peer-to-peer}
+    \begin{columns}[c,onlytextwidth]
+        \begin{column}{.45\textwidth}
+            \centering
+            \begin{figure}[htb]
+                \resizebox{\textwidth}{!}{
+                    \begin{tikzpicture}[n/.style={circle, draw=gray, thick,
+                            fill=gray!8, minimum size=0.7cm, font=\scriptsize},]
+                        \draw[gray!50, thick] (0,0) circle (1.5);
+                        \foreach \k in {1,...,6}
+                            {\node[n] (c\k) at (150-60*\k:1.5) {};}
+                            \node[seqbox, minimum width=1.3cm, font=\scriptsize]
+                            (cl) at (-2.6,1.9) {Client};
+                        \node[n, fill=lipstick!25, draw=lipstick] at (c5) {};
+                        \draw[seqmsg] (cl) -- (c5);
+                        \node[font=\scriptsize, text=lipstick,
+                                anchor=east] at ([xshift=-2pt]c5.west)
+                            {coordinateur};
+                        \onslide<2->{
+                            \foreach \k in {1,2,3} {
+                                \node[n, fill=customblue!25, draw=customblue] at
+                                (c\k) {};
+                                \draw[seqmsg, customblue] (c5) -- (c\k);
+                            }
+                            \node[font=\scriptsize, text=customblue] at (0,-1.95)
+                            {3 répliques (RF = 3)};
+                        }
+                    \end{tikzpicture}
+                }
+            \end{figure}
+        \end{column}
+        \begin{column}{.53\textwidth}
+            \small
+            \begin{itemize}
+                \item Tous les nœuds ont le même rôle : \textbf{pas de point
+                      unique de défaillance}.
+                \item Le nœud qui reçoit la requête devient
+                      \textbf{coordinateur}.
+                \item<2-> Il l'adresse aux répliques concernées, puis répond au
+                      client.
+                \item<3-> Le \textbf{gossip} diffuse l'état des nœuds et détecte
+                      les pannes.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \begin{examplebox}{Si une réplique est indisponible}
+        \textit{Hinted handoff}, \textit{read repair} et anti-entropie
+        synchronisent ensuite les copies.
+    \end{examplebox}
 
     \note{
-        Utiliser cette slide pour présenter plusieurs secteurs avant de
-        détailler les cas Netflix et Spotify. Pour chaque cas, chercher la
-        charge, le volume, la contrainte de disponibilité et la raison du choix
-        de Cassandra.
+        Un pilote \textbf{sensible à la topologie} envoie directement chaque
+        requête à une réplique de la partition.
     }
 \end{frame}
 
-\begin{frame}{Étude de cas (1)}
-    \url{https://cassandra.apache.org/_/case-studies.html}
+% --------------------------------------------------------------------------------------
 
-    Netflix et Cassandra (scalabilité pour le streaming).
-
-    \url{https://netflixtechblog.com/building-netflixs-distributed-tracing-infrastructure-bb856c319304}
-
-    Problématique. Solution NoSQL choisie. Architecture mise en place. Résultats
-    (performances, coûts).
+\begin{frame}
+    Par exemple, avec Cassandra, le choix de la partition key est
+    particulièrement important : Cassandra utilise le hachage de cette clé pour
+    déterminer où stocker la ligne dans le cluster.
 
     \note{
-        Netflix illustre le besoin de répartir les données et les requêtes sur
-        de nombreux nœuds pour un service mondial. Insister sur le lien entre
-        haute disponibilité, réplication et expérience utilisateur. Demander
-        quels indicateurs permettraient de mesurer le succès : latence, débit,
-        disponibilité et coût d'exploitation.
+        Faire une pause sur cette idée : Cassandra ne répartit pas les données
+        au hasard du point de vue de l'application, elle applique une fonction
+        de hachage à la clé de partition. La clé doit donc éviter les valeurs
+        trop concentrées et correspondre aux requêtes fréquentes.
     }
-
 \end{frame}
 
-\begin{frame}{Étude de cas (2)}
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Cassandra : réplication et cohérence ajustable}
+%     \begin{itemize}
+%         \item Le \textbf{facteur de réplication} (RF) fixe le nombre de copies
+%               de chaque partition.
+%         \item \texttt{NetworkTopologyStrategy} définit un RF par centre de
+%               données et tient compte des racks ; \texttt{SimpleStrategy}
+%               convient surtout aux tests.
+%         \item Le \textbf{niveau de cohérence} (\textit{consistency level}),
+%               choisi par requête, fixe le nombre de réponses attendues. Pour RF
+%               = 3 : \texttt{ONE} 1, \texttt{QUORUM} 2, \texttt{ALL} 3.
+%               \texttt{LOCAL\_QUORUM} se limite au centre de données local.
+%         \item Augmenter le nombre de réponses attendues peut améliorer la
+%               fraîcheur des lectures, mais réduit la disponibilité et augmente
+%               la latence.
+%         \item Les écritures conditionnelles \texttt{IF} (LWT) évitent certains
+%               conflits, au prix d'une coordination supplémentaire.
+%     \end{itemize}
+%
+%     \note{
+%         R et W désignent les nombres de réplicas consultés pour une lecture et
+%         une écriture ; R+W>RF implique un recouvrement dans les hypothèses
+%         usuelles. Ce recouvrement ne suffit pas à résoudre toutes les écritures
+%         concurrentes.
+%     }
+% \end{frame}
 
-    Netflix et Spotify (scalabilité pour le streaming).
+\begin{frame}{Cassandra : réplication et cohérence ajustable}
+    \small
+    Le \textbf{niveau de cohérence}, choisi \textbf{par requête}, fixe le nombre
+    de réponses attendues parmi les RF copies (ici RF = 3) :
 
-    \url{https://engineering.atspotify.com/2015/1/personalization-at-spotify-using-cassandra}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    n/.style={circle, draw=gray, thick, minimum size=0.55cm},
+                    ok/.style={n, draw=customgreen, fill=customgreen!30},
+                ]
+                \foreach \dx/\lvl/\k in {0/ONE/1, 3.7/QUORUM/2, 7.4/ALL/3}
+                    {
+                        \begin{scope}[xshift=\dx cm]
+                            \node[seqbox, minimum width=1.6cm, font=\scriptsize,
+                                    fill=lipstick!20, draw=lipstick]
+                                (co) at (1,1.3) {Coordinateur};
+                            \foreach \i in {1,2,3}
+                                {
+                                    \ifnum\i>\k
+                                    \node[n] (r\i) at (\i*0.8-0.6,0) {};
+                                    \else
+                                    \node[ok] (r\i) at (\i*0.8-0.6,0) {};
+                                    \draw[seqmsg, customgreen] (r\i) --
+                                    (co.south);
+                                    \fi
+                                }
+                                \node[font=\small\ttfamily] at (1,-0.65) {\lvl};
+                            \node[font=\scriptsize] at (1,-1.05)
+                                {\k{} réponse%
+                                    \ifnum\k>1 s\fi};
+                        \end{scope}
+                    }
+                    \draw[->, very thick, gray] (0,-1.55) -- (9.4,-1.55);
+                \node[font=\scriptsize, anchor=north] at (4.7,-1.6)
+                    {lectures plus fraîches, mais plus de latence et moins de
+                        disponibilité};
+            \end{tikzpicture}
+        }
+    \end{figure}
 
-    Problématique. Solution NoSQL choisie. Architecture mise en place. Résultats
-    (performances, coûts).
+    \begin{itemize}
+        \item \texttt{NetworkTopologyStrategy} définit un RF par centre de
+              données ; \texttt{LOCAL\_QUORUM} se limite au centre local.
+    \end{itemize}
 
     \note{
-        Spotify permet d'aborder les recommandations et la personnalisation,
-        avec beaucoup de lectures et un grand nombre d'utilisateurs. Le choix de
-        Cassandra doit être justifié par les requêtes et le débit, pas seulement
-        par le volume de données.
-    }
+        Le \textbf{facteur de réplication} (RF) fixe le nombre de copies de
+        chaque partition. Les écritures conditionnelles \texttt{IF} (LWT)
+        évitent certains conflits, au prix d'une coordination supplémentaire.
 
+        \texttt{NetworkTopologyStrategy} tient compte des racks ;
+        \texttt{SimpleStrategy} convient surtout aux tests.
+
+        R et W désignent les nombres de réplicas consultés pour une lecture et
+        une écriture ; R+W>RF implique un recouvrement dans les hypothèses
+        usuelles. Ce recouvrement ne suffit pas à résoudre toutes les écritures
+        concurrentes.
+    }
+\end{frame}
+
+% Ancienne version, remplacée par un diagramme :
+% \begin{frame}{Cassandra : écritures, lectures et suppressions}
+%     \begin{itemize}
+%         \item \textbf{Écriture} : commit log pour la reprise, mise à jour de la
+%               memtable, puis écriture sur disque en SSTables immuables
+%               (organisation LSM).
+%         \item \textbf{Lecture} : recherche dans la mémoire et les SSTables ; les
+%               filtres de Bloom écartent rapidement les fichiers qui ne
+%               contiennent pas la partition.
+%         \item La \textbf{compaction} fusionne les SSTables et élimine certaines
+%               versions obsolètes.
+%         \item Une suppression ou expiration TTL crée un \textbf{tombstone} ; le
+%               purger trop tôt peut laisser réapparaître une ancienne copie.
+%     \end{itemize}
+%
+%     \note{
+%         Le TTL se compte depuis l'écriture de la donnée, pas depuis son champ
+%         métier de date. L'expiration produit des tombstones qui sont supprimés
+%         physiquement lors d'une compaction. Trop de tombstones ralentissent les
+%         lectures et les compactions ; \texttt{gc\_grace\_seconds} laisse le
+%         temps de propager la suppression aux réplicas.
+%     }
+% \end{frame}
+
+\begin{frame}{Cassandra : écritures, lectures et suppressions}
+    \begin{figure}[htb]
+        \resizebox{\textwidth}{!}{
+            \begin{tikzpicture}[
+                    box/.style={seqbox, minimum width=2cm, font=\scriptsize},
+                    sst/.style={seqbox, minimum width=1.2cm, minimum
+                        height=0.6cm, font=\tiny, fill=customblue!15,
+                        draw=customblue},
+                    etape/.style={font=\scriptsize, fill=white, inner sep=1pt},
+                ]
+                % Memory / disk
+                \fill[gray!6] (1.6,0.5) rectangle (10.6,1.6);
+                \node[font=\scriptsize\itshape, gray,
+                        anchor=north east] at (10.6,1.6)
+                    {mémoire};
+                \node[font=\scriptsize\itshape, gray,
+                        anchor=south east] at (10.6,-1.9)
+                    {disque};
+
+                \node[box] (w) at (0,1.05) {Écriture};
+                \node[box, fill=lipstick!20, draw=lipstick] (mem) at (3.4,1.05)
+                    {Memtable};
+                \node[box] (log) at (3.4,-1.05) {Commit log\\(reprise)};
+                \draw[seqmsg] (w) -- node[etape, above] {1} (mem);
+                \draw[seqmsg] (w.south) |- node[etape, pos=0.75, above] {1 bis}
+                    (log);
+
+                \onslide<2->{
+                    \foreach \i/\x in {1/6.2, 2/7.6, 3/9} {
+                        \node[sst] (t\i) at (\x,-1.05) {SSTable};
+                    }
+                    \draw[seqmsg] (mem.east) -| node[etape, pos=0.25, above]
+                    {2 : \textit{flush}} (t1.north);
+                    \node[font=\tiny, anchor=north] at (7.6,-1.45) {fichiers
+                        immuables};
+                }
+                \onslide<3->{
+                    \draw[decorate, decoration={brace, amplitude=4pt, mirror},
+                        orange, thick] (5.5,-1.95) -- (9.7,-1.95);
+                    \node[font=\scriptsize, text=orange!80!black, anchor=north] at
+                    (7.6,-2.1) {\textbf{compaction} : fusionne les SSTables};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \small
+    \begin{itemize}
+        \item<4-> \textbf{Lecture} : mémoire et SSTables ; les \textbf{filtres
+              de Bloom} écartent vite les fichiers sans la partition.
+        \item<4-> Une suppression ou un TTL crée un \textbf{tombstone} : le
+              purger trop tôt peut laisser réapparaître une ancienne copie.
+    \end{itemize}
+
+    \note{
+        Écriture : commit log pour la reprise, mise à jour de la memtable, puis
+        écriture sur disque en SSTables immuables (organisation LSM). La
+        compaction fusionne les SSTables et élimine certaines versions
+        obsolètes.
+
+        Le TTL se compte depuis l'écriture de la donnée, pas depuis son champ
+        métier de date. L'expiration produit des tombstones qui sont supprimés
+        physiquement lors d'une compaction. Trop de tombstones ralentissent les
+        lectures et les compactions ; \texttt{gc\_grace\_seconds} laisse le
+        temps de propager la suppression aux réplicas.
+    }
 \end{frame}
 
 \begin{frame}[fragile]{Cassandra : la clé primaire organise les données}
@@ -234,74 +440,6 @@ WHERE station_id = 'S42' AND day = '2026-10-27'
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Cassandra : réplication et cohérence ajustable}
-    \begin{itemize}
-        \item Le \textbf{facteur de réplication} (RF) fixe le nombre de copies
-              de chaque partition.
-        \item \texttt{NetworkTopologyStrategy} définit un RF par centre de
-              données et tient compte des racks ; \texttt{SimpleStrategy}
-              convient surtout aux tests.
-        \item Le \textbf{niveau de cohérence} (\textit{consistency level}),
-              choisi par requête, fixe le nombre de réponses attendues. Pour RF
-              = 3 : \texttt{ONE} 1, \texttt{QUORUM} 2, \texttt{ALL} 3.
-              \texttt{LOCAL\_QUORUM} se limite au centre de données local.
-        \item Augmenter le nombre de réponses attendues peut améliorer la
-              fraîcheur des lectures, mais réduit la disponibilité et augmente
-              la latence.
-        \item Les écritures conditionnelles \texttt{IF} (LWT) évitent certains
-              conflits, au prix d'une coordination supplémentaire.
-    \end{itemize}
-
-    \note{
-        R et W désignent les nombres de réplicas consultés pour une lecture et
-        une écriture ; R+W>RF implique un recouvrement dans les hypothèses
-        usuelles. Ce recouvrement ne suffit pas à résoudre toutes les écritures
-        concurrentes.
-    }
-\end{frame}
-
-\begin{frame}{Cassandra : écritures, lectures et suppressions}
-    \begin{itemize}
-        \item \textbf{Écriture} : commit log pour la reprise, mise à jour de la
-              memtable, puis écriture sur disque en SSTables immuables
-              (organisation LSM).
-        \item \textbf{Lecture} : recherche dans la mémoire et les SSTables ; les
-              filtres de Bloom écartent rapidement les fichiers qui ne
-              contiennent pas la partition.
-        \item La \textbf{compaction} fusionne les SSTables et élimine certaines
-              versions obsolètes.
-        \item Une suppression ou expiration TTL crée un \textbf{tombstone} ; le
-              purger trop tôt peut laisser réapparaître une ancienne copie.
-    \end{itemize}
-
-    \note{
-        Le TTL se compte depuis l'écriture de la donnée, pas depuis son champ
-        métier de date. L'expiration produit des tombstones qui sont supprimés
-        physiquement lors d'une compaction. Trop de tombstones ralentissent les
-        lectures et les compactions ; \texttt{gc\_grace\_seconds} laisse le
-        temps de propager la suppression aux réplicas.
-    }
-\end{frame}
-
-\begin{frame}{Cassandra : une architecture peer-to-peer}
-    \begin{itemize}
-        \item Sans maître, tous les nœuds ont le même rôle : il n'y a pas de
-              point unique de défaillance.
-        \item Le nœud qui reçoit une requête devient le \textbf{coordinateur} :
-              il l'adresse aux répliques concernées, puis répond au client.
-        \item Le protocole de \textbf{gossip} permet aux nœuds d'échanger leur
-              état et de détecter les pannes.
-        \item Un pilote \textbf{sensible à la topologie} envoie directement
-              chaque requête à une réplique de la partition.
-    \end{itemize}
-
-    \begin{examplebox}{Si une réplique est indisponible}
-        Le \textit{hinted handoff} conserve les écritures pour la réplique
-        absente ; le \textit{read repair} et la réparation anti-entropie
-        synchronisent ensuite les copies.
-    \end{examplebox}
-\end{frame}
-
 \begin{frame}[fragile]{Cassandra : écrire et modifier des lignes}
     \begin{itemize}
         \item \texttt{INSERT} est un \textbf{upsert} : avec une clé primaire
@@ -321,25 +459,6 @@ BEGIN BATCH
     station_id, name) VALUES ('Nanterre', 3, 427, 'Gare');
 APPLY BATCH;
 \end{minted}
-\end{frame}
-
-\begin{frame}{Cassandra : les batchs}
-    \begin{itemize}
-        \item \textbf{Une seule partition} : le batch est atomique et isolé. Il
-              évite qu'une lecture voie une ligne en double ou absente.
-        \item \textbf{Plusieurs partitions} (batch « logged ») : toutes les
-              écritures finissent par s'appliquer, mais sans isolation, et le
-              coût est plus élevé.
-        \item Un batch n'est pas une transaction relationnelle ni un outil
-              d'optimisation pour charger des données en masse.
-    \end{itemize}
-
-    \note{
-        Pour maintenir plusieurs tables dénormalisées, on peut aussi rendre les
-        écritures idempotentes et les réessayer : un INSERT étant un upsert, il
-        peut être rejoué sans danger. Une panne en cours de traitement peut
-        toutefois laisser un état incohérent temporaire.
-    }
 \end{frame}
 
 \begin{frame}{Cassandra : limites des requêtes de lecture}
@@ -397,4 +516,75 @@ CREATE TABLE notifications ( ... )
               lors d'une compaction après \texttt{gc\_grace\_seconds} (10 jours
               par défaut).
     \end{itemize}
+\end{frame}
+
+\begin{frame}{Cassandra : les batchs}
+    \begin{itemize}
+        \item \textbf{Une seule partition} : le batch est atomique et isolé. Il
+              évite qu'une lecture voie une ligne en double ou absente.
+        \item \textbf{Plusieurs partitions} (batch « logged ») : toutes les
+              écritures finissent par s'appliquer, mais sans isolation, et le
+              coût est plus élevé.
+        \item Un batch n'est pas une transaction relationnelle ni un outil
+              d'optimisation pour charger des données en masse.
+    \end{itemize}
+
+    \note{
+        Pour maintenir plusieurs tables dénormalisées, on peut aussi rendre les
+        écritures idempotentes et les réessayer : un INSERT étant un upsert, il
+        peut être rejoué sans danger. Une panne en cours de traitement peut
+        toutefois laisser un état incohérent temporaire.
+    }
+\end{frame}
+
+\begin{frame}{Études de cas}
+    \url{https://cassandra.apache.org/_/case-studies.html}
+
+    Ebay :
+    \url{https://www.slideshare.net/slideshow/cassandra-at-ebay-13920376/13920376}
+
+    \note{
+        Utiliser cette slide pour présenter plusieurs secteurs avant de
+        détailler les cas Netflix et Spotify. Pour chaque cas, chercher la
+        charge, le volume, la contrainte de disponibilité et la raison du choix
+        de Cassandra.
+    }
+\end{frame}
+
+\begin{frame}{Étude de cas (1)}
+    \url{https://cassandra.apache.org/_/case-studies.html}
+
+    Netflix et Cassandra (scalabilité pour le streaming).
+
+    \url{https://netflixtechblog.com/building-netflixs-distributed-tracing-infrastructure-bb856c319304}
+
+    Problématique. Solution NoSQL choisie. Architecture mise en place. Résultats
+    (performances, coûts).
+
+    \note{
+        Netflix illustre le besoin de répartir les données et les requêtes sur
+        de nombreux nœuds pour un service mondial. Insister sur le lien entre
+        haute disponibilité, réplication et expérience utilisateur. Demander
+        quels indicateurs permettraient de mesurer le succès : latence, débit,
+        disponibilité et coût d'exploitation.
+    }
+
+\end{frame}
+
+\begin{frame}{Étude de cas (2)}
+
+    Netflix et Spotify (scalabilité pour le streaming).
+
+    \url{https://engineering.atspotify.com/2015/1/personalization-at-spotify-using-cassandra}
+
+    Problématique. Solution NoSQL choisie. Architecture mise en place. Résultats
+    (performances, coûts).
+
+    \note{
+        Spotify permet d'aborder les recommandations et la personnalisation,
+        avec beaucoup de lectures et un grand nombre d'utilisateurs. Le choix de
+        Cassandra doit être justifié par les requêtes et le débit, pas seulement
+        par le volume de données.
+    }
+
 \end{frame}

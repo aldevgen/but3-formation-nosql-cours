@@ -5,10 +5,9 @@ OUTPUT_DIR = build
 MAIN = main
 
 LATEX = pdflatex -interaction=batchmode -shell-escape -output-directory=$(OUTPUT_DIR)
-# debug
 #LATEX = pdflatex -shell-escape -output-directory=$(OUTPUT_DIR)
 
-.PHONY: slides notes handout clean open all
+.PHONY: slides notes handout full-slides full-notes full-handout clean open all
 
 # Compiler main.tex en deux passes sous le nom $(1).pdf, avec \coursmode = $(2)
 define compile
@@ -26,17 +25,19 @@ define compile
 	@echo '----------------------------------------------------------------------------'
 endef
 
-# Slides de présentation : build/slides.pdf
-slides: | $(OUTPUT_DIR)
-	$(call compile,slides,0)
+# Valeur de \coursmode pour chaque PDF
+MODE_slides = 0#   slides de présentation : build/slides.pdf
+MODE_notes = 1#    slides avec les notes (3 slides par page A4) : build/notes.pdf
+MODE_handout = 2#  support pour les étudiant·es (sans animations ni notes) : build/handout.pdf
 
-# Slides avec les notes (3 slides par page A4) : build/notes.pdf
-notes: | $(OUTPUT_DIR)
-	$(call compile,notes,1)
+# make slides, make notes, make handout : compiler le PDF
+slides notes handout: | $(OUTPUT_DIR)
+	$(call compile,$@,$(MODE_$@))
 
-# Support pour les étudiant·es (sans animations ni notes) : build/handout.pdf
-handout: | $(OUTPUT_DIR)
-	$(call compile,handout,2)
+# make full-slides, full-notes, full-handout : compiler, nettoyer, puis ouvrir le PDF
+full-slides full-notes full-handout: full-%: %
+	@$(MAKE) --no-print-directory clean
+	@$(MAKE) --no-print-directory open PDF=$*
 
 # Créer le dossier de sortie s'il n'existe pas
 $(OUTPUT_DIR):
@@ -45,12 +46,15 @@ $(OUTPUT_DIR):
 # Nettoyer les fichiers auxiliaires
 clean:
 	rm -f $(OUTPUT_DIR)/*.aux $(OUTPUT_DIR)/*.log $(OUTPUT_DIR)/*.toc $(OUTPUT_DIR)/*.blg $(OUTPUT_DIR)/*.out $(OUTPUT_DIR)/*.bbl $(OUTPUT_DIR)/*.nav $(OUTPUT_DIR)/*.snm $(OUTPUT_DIR)/*.vrb
-	rm -rf $(OUTPUT_DIR)/_minted/
+	rm -rf $(OUTPUT_DIR)/_minted/ $(OUTPUT_DIR)/*.minted
 	rm -f $(OUTPUT_DIR)/*.synctex.gz
 
+# PDF ouvert par make open (make open PDF=handout pour un autre)
+PDF ?= slides
+
 open:
-	#open -a "Adobe Acrobat" $(OUTPUT_DIR)/slides.pdf
-	open -a "Preview" $(OUTPUT_DIR)/slides.pdf
+	#open -a "Adobe Acrobat" $(OUTPUT_DIR)/$(PDF).pdf
+	open -a "Preview" $(OUTPUT_DIR)/$(PDF).pdf
 
 all:
 	make slides

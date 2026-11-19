@@ -316,3 +316,9 @@ build/
 # Temporary/output files
 *.txt
 *.zip
+
+# Markdown files
+*.md
+
+# Project related files
+*archive*

@@ -1,0 +1,139 @@
+\subsection{Théorème CAP}
+
+\begin{frame}{Théorème CAP}
+
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            \begin{center}
+                \includegraphics[width=0.7\textwidth]{img/eric-brewer.jpg}\\
+                \vspace{0.3cm}
+                Eric Brewer\\
+                Professeur à l'université de Berkeley
+            \end{center}
+        \end{column}
+        \begin{column}{0.56\textwidth}
+            Lorsqu'une \textbf{partition réseau} survient, un système distribué
+            ne peut garantir à la fois la
+            \textcolor{color-consistency}{\bfseries cohérence forte} et la
+            \textcolor{color-availability}{\bfseries disponibilité}. La
+            tolérance aux partitions est une condition à prendre en compte, pas
+            un choix que l'on peut simplement écarter.
+        \end{column}
+    \end{columns}
+
+    \note{
+        P signifie continuer à fonctionner malgré une perte ou un retard des
+        communications entre groupes de nœuds. En cas de partition, le système
+        doit soit refuser/retarder certaines requêtes pour préserver la
+        cohérence (CP), soit répondre malgré une divergence possible (AP).
+    }
+
+\end{frame}
+
+\begin{frame}{Mais que signifie le théorème CAP ?}
+    \begin{itemize}
+        \item \textcolor{color-consistency}{\bfseries Consistency} : une lecture
+              renvoie la dernière écriture confirmée
+              \pause
+        \item \textcolor{color-availability}{\bfseries Availability} : chaque
+              requête à un nœud opérationnel reçoit une réponse, éventuellement
+              ancienne
+              \pause
+        \item \textcolor{color-partition}{\bfseries Partition tolerance} : le
+              système continue de fonctionner malgré la perte ou le retard de
+              messages entre nœuds
+    \end{itemize}
+
+    \note{
+        La cohérence de CAP correspond à une garantie forte : toute lecture
+        observe la dernière écriture confirmée. Elle ne désigne pas la cohérence
+        des contraintes métier dans ACID.
+
+        Mesure de la disponibilité en \%, par exemple avec une
+        \textbf{disponibilité de 99.99\%} : système indisponible pendant au plus
+        0.01\% du temps. \textbf{Sur un an, cela représente un total cumulé de
+        53 min.}
+
+        La disponibilité de CAP signifie que chaque requête adressée à un nœud
+        opérationnel reçoit une réponse ; cette réponse peut être ancienne.
+        P concerne une partition de communication, par exemple un lien réseau
+        perdu qui isole deux groupes de nœuds, et non toute panne de machine.
+    }
+
+\end{frame}
+
+\begin{frame}{Théorème CAP}
+
+    \begin{figure}[htb]
+        \resizebox{!}{0.85\textheight}{
+            \begin{tikzpicture}
+                % Circle 1: Consistency
+                \draw[very thick, color=color-consistency,
+                        pattern=north east lines,
+                        pattern color=color-consistency]
+                    (0,0) circle (3cm);
+                \node[fill=color-consistency, text=white, font=\bfseries,
+                        rounded corners] at (0,0.5)
+                    {Consistency};
+
+                % Circle 2: Availability
+                % \fill[pattern=north lines, pattern color=color-availability] (-2.5,-3.25) circle (3cm);
+                \draw[very thick, color=color-availability]
+                    (-2.1,-3.25) circle (3cm);
+                \node[fill=color-availability, text=white, font=\bfseries,
+                        rounded corners] at (-2.75,-3.5)
+                    {Availability};
+
+                % Circle 3: Partition Tolerance
+                % \fill[pattern=north east lines, pattern color=color-partition] (2.5,-3.25) circle (3cm);
+                \draw[very thick, color=color-partition]
+                    (2.1,-3.25) circle (3cm);
+                \node[fill=color-partition, text=white, font=\bfseries,
+                        rounded corners, align=left] at (2.75,-3.5)
+                    {Partition \\ tolerance};
+
+                \onslide<2->{
+                    \node[fill=none, font=\bfseries, text=color-ca] at (-1.4,-1.5) {CA};
+                    \node[fill=none, font=\bfseries, text=color-cp] at (1.4,-1.5) {CP};
+                    \node[fill=none, font=\bfseries, text=color-ap] at (0,-3.7) {AP};
+                }
+                \onslide<3->{
+                    \node[inner sep=0pt] (unicorn) at (0,-2.25) {\includegraphics[width=1cm]{img/unicorn.png}};
+                }
+            \end{tikzpicture}
+        }
+    \end{figure}
+
+    \note{
+        Pendant une partition réseau, \textbf{CP} privilégie la cohérence et
+        peut
+        refuser ou retarder certaines requêtes ; \textbf{AP} privilégie les
+        réponses, au risque de lire temporairement des données divergentes.
+
+        \textbf{CA} décrit un fonctionnement cohérent et disponible en l'absence
+        de partition. Les étiquettes CP/AP sont des résumés ; les garanties
+        réelles dépendent du produit, de son architecture et de sa
+        configuration.
+    }
+\end{frame}
+
+\begin{frame}{Où placer les SGBD relationnels ?}
+    \begin{itemize}
+        \item Un SGBD relationnel classique est présenté comme
+              \textcolor{color-ca}{\bfseries CA} : cohérence grâce aux
+              transactions ACID, disponibilité lorsque le serveur fonctionne.
+        \item Il n'est pas conçu pour la tolérance au partitionnement : à
+              l'origine, il est centralisé, sans réseau entre nœuds susceptible
+              d'être coupé.
+        \item Une fois distribué (réplication synchrone, validation en deux
+              phases), une partition l'oblige à refuser des requêtes pour rester
+              cohérent : il devient \textcolor{color-cp}{\bfseries CP}.
+    \end{itemize}
+
+    \note{
+        CA est une simplification : dès qu'un système est distribué sur un
+        réseau, les partitions doivent être prises en compte. En pratique, le
+        choix se fait donc entre cohérence et disponibilité au moment d'une
+        partition.
+    }
+\end{frame}
